@@ -26,7 +26,7 @@ public class Adoption {
     private Publisher publisher;
 
     @OneToMany(mappedBy = "adoption", cascade = CascadeType.ALL, orphanRemoval = true)
-    private final Set<Pet> pets = new HashSet<>();
+    private final Set<AdoptionPet> adoptionPets = new HashSet<>();
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -45,7 +45,8 @@ public class Adoption {
     @Column(length = 2000)
     private String description;
 
-    @Embedded
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "address_id")
     private Address address;
 
     protected Adoption(){}
@@ -65,7 +66,9 @@ public class Adoption {
     }
 
     public void addPet(Pet pet) {
-        this.pets.add(pet);
+        AdoptionPet adoptionPet = new AdoptionPet(this, pet);
+        this.adoptionPets.add(adoptionPet);
+        pet.addAdoption(adoptionPet);
     }
 
     public Long getId() {
@@ -80,8 +83,8 @@ public class Adoption {
         return publisher;
     }
 
-    public Set<Pet> getPets() {
-        return pets;
+    public Set<AdoptionPet> getAdoptionPets() {
+        return adoptionPets;
     }
 
     public AdoptionStatus getStatus() {

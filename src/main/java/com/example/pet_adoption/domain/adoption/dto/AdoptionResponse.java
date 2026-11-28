@@ -3,6 +3,7 @@ package com.example.pet_adoption.domain.adoption.dto;
 import com.example.pet_adoption.domain.accounts.Publisher;
 import com.example.pet_adoption.domain.address.dto.AddressResponse;
 import com.example.pet_adoption.domain.adoption.Adoption;
+import com.example.pet_adoption.domain.adoption.AdoptionPet;
 import com.example.pet_adoption.domain.adoption.AdoptionStatus;
 import com.example.pet_adoption.domain.pet.dto.PetResponse;
 
@@ -27,8 +28,9 @@ public record AdoptionResponse(
                 adoption.getId(),
                 adoption.getTitle(),
                 adoption.getPublisher(),
-                adoption.getPets()
+                adoption.getAdoptionPets()
                         .stream()
+                        .map(AdoptionPet::getPet)
                         .map(PetResponse::fromEntity)
                         .collect(Collectors.toSet()),
                 adoption.getStatus(),
