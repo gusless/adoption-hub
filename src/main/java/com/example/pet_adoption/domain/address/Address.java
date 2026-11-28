@@ -8,8 +8,12 @@ import jakarta.validation.constraints.NotEmpty;
 
 import java.util.List;
 
-@Embeddable
+@Entity
+@Table(name = "addresses")
 public class Address {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(name = "cep", length = 8, nullable = false)
     private String cep;
