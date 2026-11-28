@@ -3,6 +3,7 @@ package com.example.pet_adoption.domain.pet;
 import com.example.pet_adoption.domain.accounts.User;
 import com.example.pet_adoption.domain.address.Address;
 import com.example.pet_adoption.domain.adoption.Adoption;
+import com.example.pet_adoption.domain.adoption.AdoptionPet;
 import com.example.pet_adoption.domain.pet.dto.DogRequest;
 import com.example.pet_adoption.domain.pet.dto.PetRequest;
 import com.example.pet_adoption.domain.pet.pet_enums.Castration;
@@ -55,10 +56,6 @@ public abstract class Pet {
     @Column(name = "trait")
     private Set<GeneralTraits> generalTraits = new HashSet<>();
 
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "adoption_id", nullable = false)
-    private Adoption adoption;
-
     @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PetVaccine> vaccinations = new ArrayList<>();
 
@@ -71,17 +68,15 @@ public abstract class Pet {
     @Column(name = "url", nullable = false, length = 500)
     private List<String> photoUrls = new ArrayList<>();
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "adopter_id")
-    private User adopter;
+    @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<AdoptionPet> adoptions = new ArrayList<>();
 
     protected Pet(){}
 
     public Pet(
             String name, String description, Double weight, LocalDate birth,
             boolean estimatedBirth, PetGenre genre, Castration castration,
-            Set<GeneralTraits> generalTraits, Adoption adoption,
-            List<PetVaccine> vaccinations, List<String> photoUrls) {
+            Set<GeneralTraits> generalTraits, List<PetVaccine> vaccinations, List<String> photoUrls) {
         this.name = name;
         this.description = description;
         this.weight = weight;
@@ -90,7 +85,6 @@ public abstract class Pet {
         this.genre = genre;
         this.castration = castration;
         this.generalTraits = generalTraits;
-        this.adoption = adoption;
         this.vaccinations = vaccinations;
         this.photoUrls = photoUrls;
     }
@@ -178,10 +172,6 @@ public abstract class Pet {
         return generalTraits;
     }
 
-    public Adoption getAdoption() {
-        return adoption;
-    }
-
     public List<PetVaccine> getVaccination() {
         return vaccinations;
     }
@@ -190,8 +180,8 @@ public abstract class Pet {
         return photoUrls;
     }
 
-    public User getAdopter() {
-        return adopter;
+    public void addAdoption(AdoptionPet adoptionPet) {
+        this.adoptions.add(adoptionPet);
     }
 }
 

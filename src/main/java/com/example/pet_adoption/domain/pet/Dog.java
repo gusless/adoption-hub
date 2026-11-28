@@ -39,7 +39,7 @@ public class Dog extends Pet {
             Set<DogTraits> dogTraits) {
         super(
                 name, description, weight, birth, estimatedBirth,
-                genre, castration, generalTraits, adoption,
+                genre, castration, generalTraits,
                 vaccinations, photoUrls);
         this.breed = breed;
         this.dogTraits = dogTraits;
