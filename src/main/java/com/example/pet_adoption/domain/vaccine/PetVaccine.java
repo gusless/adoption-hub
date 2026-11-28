@@ -9,7 +9,7 @@ import java.time.LocalDate;
 @Table(
         name = "pet_vaccines",
         uniqueConstraints = @UniqueConstraint(columnNames = {
-                "pet_id", "vaccine_id", "applied_ad"
+                "pet_id", "vaccine_id", "applied_at"
         })
 )
 public class PetVaccine {
