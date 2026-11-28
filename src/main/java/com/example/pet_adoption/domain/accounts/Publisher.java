@@ -39,7 +39,8 @@ public abstract class Publisher implements UserDetails {
     @Column(nullable = false, length = 11)
     protected String phone;
 
-    @Embedded
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "address_id")
     protected Address address;
 
     protected Publisher(){}
