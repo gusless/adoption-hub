@@ -3,6 +3,7 @@ package com.example.pet_adoption.service;
 import com.example.pet_adoption.domain.accounts.Publisher;
 import com.example.pet_adoption.domain.address.Address;
 import com.example.pet_adoption.domain.adoption.Adoption;
+import com.example.pet_adoption.domain.adoption.dto.AdoptionFilter;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionRequest;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionResponse;
 import com.example.pet_adoption.domain.pet.Cat;
@@ -17,6 +18,9 @@ import com.example.pet_adoption.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,5 +105,12 @@ public class AdoptionService {
         return pet;
 
 
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AdoptionResponse> findAll(AdoptionFilter filter, Pageable pageable) {
+        Specification<Adoption> spec = AdoptionSpecification.withFilter(filter);
+        return adoptionRepository.findAll(spec, pageable)
+                .map(AdoptionResponse::new);
     }
 }
