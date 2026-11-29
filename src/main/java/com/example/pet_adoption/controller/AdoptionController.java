@@ -1,6 +1,7 @@
 package com.example.pet_adoption.controller;
 
 import com.example.pet_adoption.domain.accounts.Publisher;
+import com.example.pet_adoption.domain.adoption.dto.AdoptionFilter;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionRequest;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionResponse;
 import com.example.pet_adoption.repository.AdoptionRepository;
@@ -59,13 +60,11 @@ public class AdoptionController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public ResponseEntity<PagedModel<AdoptionResponse>> getAllAdoptions(
+    public ResponseEntity<Page<AdoptionResponse>> findAllAdoptions(
+            AdoptionFilter filter,
             @PageableDefault(size = 30) Pageable pageable
     ){
-        Page<AdoptionResponse> page = adoptionRepository
-                .findAll(pageable)
-                .map(AdoptionResponse::new);
-        return ResponseEntity.ok(new PagedModel<>(page));
+        return ResponseEntity.ok(adoptionService.findAll(filter, pageable));
     }
 
 }
