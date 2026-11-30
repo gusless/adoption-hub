@@ -6,6 +6,8 @@ import com.example.pet_adoption.domain.address.Address;
 import com.example.pet_adoption.domain.pet.Pet;
 import jakarta.persistence.*;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import org.hibernate.validator.constraints.Length;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -69,6 +71,12 @@ public class Adoption {
         AdoptionPet adoptionPet = new AdoptionPet(this, pet);
         this.adoptionPets.add(adoptionPet);
         pet.addAdoption(adoptionPet);
+    }
+
+    public void update(String title, String description, Address address) {
+        this.title = title;
+        this.description = description;
+        this.address = address;
     }
 
     public Long getId() {

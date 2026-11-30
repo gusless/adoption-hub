@@ -1,6 +1,7 @@
 package com.example.pet_adoption.domain.address;
 
 import com.example.pet_adoption.domain.address.dto.AddressRequest;
+import com.example.pet_adoption.domain.address.dto.AddressUpdateRequest;
 import com.example.pet_adoption.domain.pet.Pet;
 import jakarta.persistence.*;
 import jakarta.validation.Valid;
@@ -50,10 +51,17 @@ public class Address {
         this.complement = complement;
     }
 
-    public Address(
-            @Valid
-            @NotEmpty(message = "Deve ser escolhido um endereço válido")
-            AddressRequest address) {
+    public Address(AddressRequest address) {
+        setCep(address.cep());
+        this.state = address.state();
+        this.city = address.city();
+        this.neighborhood = address.neighborhood();
+        this.street = address.street();
+        setNumber(address.number());
+        this.complement = address.complement();
+    }
+
+    public Address(AddressUpdateRequest address) {
         setCep(address.cep());
         this.state = address.state();
         this.city = address.city();

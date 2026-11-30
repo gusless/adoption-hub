@@ -1,18 +1,22 @@
 package com.example.pet_adoption.controller;
 
 import com.example.pet_adoption.domain.accounts.Publisher;
+import com.example.pet_adoption.domain.adoption.Adoption;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionFilter;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionRequest;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionResponse;
+import com.example.pet_adoption.domain.adoption.dto.AdoptionUpdateRequest;
 import com.example.pet_adoption.domain.pet.dto.PetRequest;
 import com.example.pet_adoption.domain.pet.dto.PetResponse;
+import com.example.pet_adoption.domain.pet.dto.PetUpdateRequest;
+import com.example.pet_adoption.domain.vaccine.dto.PetVaccineRequest;
+import com.example.pet_adoption.domain.vaccine.dto.PetVaccineResponse;
 import com.example.pet_adoption.repository.AdoptionRepository;
 import com.example.pet_adoption.service.AdoptionService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,7 +43,6 @@ public class AdoptionController {
     }
 
     @PostMapping
-    @Transactional
     public ResponseEntity<AdoptionResponse> addAdoption(
             @Valid @RequestBody AdoptionRequest newAdoption,
             @AuthenticationPrincipal Publisher publisher,
@@ -51,17 +54,21 @@ public class AdoptionController {
         return ResponseEntity.created(uri).body(response);
     }
 
-    @PostMapping("/{adoptionId}/pets")
-    @Transactional
-    public ResponseEntity<PetResponse> addPet(
-            @PathVariable Long adoptionId,
-            @RequestBody @Valid PetRequest newPet,
-            @AuthenticationPrincipal Publisher publisher
-            ) throws AccessDeniedException {
+    @PutMapping("/{id}")
+    public ResponseEntity<AdoptionResponse> updateAdoption(
+          @PathVariable Long id,
+          @RequestBody @Valid AdoptionUpdateRequest updateAdoption,
+          @AuthenticationPrincipal Publisher publisher){
+        AdoptionResponse response = adoptionService.update(id, updateAdoption, publisher);
+        return ResponseEntity.ok(response);
+    }
 
-        PetResponse response = adoptionService.addPet(adoptionId, newPet, publisher);
-        URI uri = URI.create("/pets/" + response.id());
-        return ResponseEntity.created(uri).body(response);
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> cancelAdoption(
+          @PathVariable Long id,
+          @AuthenticationPrincipal Publisher publisher){
+        adoptionService.cancel(id, publisher);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}")
@@ -82,5 +89,73 @@ public class AdoptionController {
     ){
         return ResponseEntity.ok(adoptionService.findAll(filter, pageable));
     }
+
+    @PostMapping("/{adoptionId}/pets")
+    public ResponseEntity<PetResponse> addPet(
+                @PathVariable Long adoptionId,
+                @RequestBody @Valid PetRequest request,
+                @AuthenticationPrincipal Publisher publisher
+            ) {
+
+        PetResponse response = adoptionService.addPet(adoptionId, request, publisher);
+        URI uri = URI.create("/pets/" + response.id());
+        return ResponseEntity.created(uri).body(response);
+    }
+
+    @PutMapping("/{adoptionId}/pets/{petId}")
+    public ResponseEntity<PetResponse> updatePet(
+        @PathVariable Long adoptionId,
+        @PathVariable Long petId,
+        @Valid @RequestBody PetUpdateRequest request,
+        @AuthenticationPrincipal Publisher publisher
+    ){
+        PetResponse response = adoptionService.updateAPet(
+              adoptionId, petId, request, publisher
+        );
+        return ResponseEntity.ok(response);
+
+    }
+
+    @DeleteMapping("/{adoptionId}/pets/{petId}")
+    public ResponseEntity<Void> deactivatePet(
+        @PathVariable Long adoptionId,
+        @PathVariable Long petId,
+        @AuthenticationPrincipal Publisher publisher
+    ){
+        adoptionService.deactivate(
+              adoptionId, petId, publisher
+        );
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{adoptionId}/pets/{petId}/vaccinations")
+    public ResponseEntity<PetVaccineResponse> addVaccination(
+        @PathVariable Long adoptionId,
+        @PathVariable Long petId,
+        @RequestBody@Valid PetVaccineRequest request,
+        @AuthenticationPrincipal Publisher publisher
+    ){
+        PetVaccineResponse response = adoptionService.addVaccination(
+            adoptionId, petId, request, publisher
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/{adoptionId}/pets/{petId}/vaccinations/{vaccinationId}")
+    public ResponseEntity<Void> removeVaccination(
+        @PathVariable Long adoptionId,
+        @PathVariable Long petId,
+        @PathVariable Long vaccinationId,
+        @AuthenticationPrincipal Publisher publisher
+    ){
+        adoptionService.removeVaccination(
+              adoptionId, petId, vaccinationId, publisher
+        );
+        return ResponseEntity.noContent().build();
+    }
+
+
+
+
 
 }

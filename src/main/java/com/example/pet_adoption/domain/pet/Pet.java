@@ -6,6 +6,7 @@ import com.example.pet_adoption.domain.adoption.Adoption;
 import com.example.pet_adoption.domain.adoption.AdoptionPet;
 import com.example.pet_adoption.domain.pet.dto.DogRequest;
 import com.example.pet_adoption.domain.pet.dto.PetRequest;
+import com.example.pet_adoption.domain.pet.dto.PetUpdateRequest;
 import com.example.pet_adoption.domain.pet.pet_enums.Castration;
 import com.example.pet_adoption.domain.pet.pet_enums.GeneralTraits;
 import com.example.pet_adoption.domain.pet.pet_enums.PetGenre;
@@ -16,10 +17,7 @@ import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.time.Period;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Entity
 @Table(name = "pets")
@@ -31,20 +29,26 @@ public abstract class Pet {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(length = 30, nullable = false)
     private String name;
 
+    @Column(length = 2000)
     private String description;
 
     private Double weight;
 
+    @Column(nullable = false)
     private LocalDate birth;
 
+    @Column(nullable = false)
     private boolean estimatedBirth;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private PetGenre genre;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private Castration castration;
 
     @ElementCollection
@@ -57,7 +61,7 @@ public abstract class Pet {
     private Set<GeneralTraits> generalTraits = new HashSet<>();
 
     @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<PetVaccine> vaccinations = new ArrayList<>();
+    private final List<PetVaccine> vaccinations = new ArrayList<>();
 
     @ElementCollection
     @CollectionTable(
@@ -74,12 +78,15 @@ public abstract class Pet {
     @Column(name = "adopted", nullable = false)
     private boolean adopted = false;
 
+    @Column(name = "active", nullable = false)
+    private boolean active = true;
+
     protected Pet(){}
 
     public Pet(
-            String name, String description, Double weight, LocalDate birth,
-            boolean estimatedBirth, PetGenre genre, Castration castration,
-            Set<GeneralTraits> generalTraits,  List<String> photoUrls) {
+          String name, String description, Double weight, LocalDate birth,
+          boolean estimatedBirth, PetGenre genre, Castration castration,
+          Set<GeneralTraits> generalTraits,  List<String> photoUrls) {
         this.name = name;
         this.description = description;
         this.weight = weight;
@@ -89,6 +96,22 @@ public abstract class Pet {
         this.castration = castration;
         this.generalTraits = generalTraits;
         this.photoUrls = photoUrls;
+    }
+
+    public Pet(
+            String name, String description, Double weight, LocalDate birth,
+            boolean estimatedBirth, PetGenre genre, Castration castration,
+            Set<GeneralTraits> generalTraits,  List<String> photoUrls, boolean adopted) {
+        this.name = name;
+        this.description = description;
+        this.weight = weight;
+        this.birth = birth;
+        this.estimatedBirth = estimatedBirth;
+        this.genre = genre;
+        this.castration = castration;
+        this.generalTraits = generalTraits;
+        this.photoUrls = photoUrls;
+        this.adopted = adopted;
     }
 
     public Pet(PetRequest petRequest) {
@@ -118,6 +141,28 @@ public abstract class Pet {
         this.photoUrls.add(url);
     }
 
+    protected void updateBase(String name, String description, Double weight, LocalDate birth,
+                       boolean estimatedBirth, PetGenre genre, Castration castration,
+                       Set<GeneralTraits> generalTraits,  List<String> photoUrls){
+
+        if (!this.active){
+            throw new IllegalStateException("Este pet já foi adotado.");
+        }
+        this.name = name;
+        this.description = description;
+        this.weight = weight;
+        this.birth = birth;
+        this.estimatedBirth = estimatedBirth;
+        this.genre = genre;
+        this.castration = castration;
+
+        this.generalTraits.clear();
+        this.generalTraits = generalTraits;
+
+        this.photoUrls.clear();
+        this.photoUrls = photoUrls;
+    }
+
     public abstract TargetSpecie getTargetSpecies();
 
     public void addVaccination(
@@ -134,8 +179,20 @@ public abstract class Pet {
     }
 
     public void removeVaccination(PetVaccine vaccination){
-        this.vaccinations.remove(vaccination);
-        vaccination.setPet(null);
+        PetVaccine toRemove = this.vaccinations.stream()
+              .filter(v -> Objects.equals(v.getId(), vaccination.getId()))
+              .findFirst()
+              .orElseThrow(() -> new EntityNotFoundException("Vacinação não encontrada neste pet."));
+        this.vaccinations.remove(toRemove);
+        toRemove.setPet(null);
+    }
+
+    public void addAdoption(AdoptionPet adoptionPet) {
+        this.adoptions.add(adoptionPet);
+    }
+
+    public void deactivate(){
+        this.active = false;
     }
 
     public Long getId() {
@@ -190,9 +247,8 @@ public abstract class Pet {
         return adopted;
     }
 
-    public void addAdoption(AdoptionPet adoptionPet) {
-        this.adoptions.add(adoptionPet);
-        this.adopted = true;
+    public boolean isActive() {
+        return active;
     }
 }
 
