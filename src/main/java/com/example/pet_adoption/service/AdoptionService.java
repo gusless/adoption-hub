@@ -3,19 +3,21 @@ package com.example.pet_adoption.service;
 import com.example.pet_adoption.domain.accounts.Publisher;
 import com.example.pet_adoption.domain.address.Address;
 import com.example.pet_adoption.domain.adoption.Adoption;
+import com.example.pet_adoption.domain.adoption.AdoptionPet;
 import com.example.pet_adoption.domain.adoption.AdoptionStatus;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionFilter;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionRequest;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionResponse;
+import com.example.pet_adoption.domain.adoption.dto.AdoptionUpdateRequest;
 import com.example.pet_adoption.domain.pet.Cat;
 import com.example.pet_adoption.domain.pet.Dog;
 import com.example.pet_adoption.domain.pet.Pet;
-import com.example.pet_adoption.domain.pet.dto.CatRequest;
-import com.example.pet_adoption.domain.pet.dto.DogRequest;
-import com.example.pet_adoption.domain.pet.dto.PetRequest;
-import com.example.pet_adoption.domain.pet.dto.PetResponse;
+import com.example.pet_adoption.domain.pet.dto.*;
+import com.example.pet_adoption.domain.vaccine.PetVaccine;
 import com.example.pet_adoption.domain.vaccine.Vaccine;
 import com.example.pet_adoption.domain.vaccine.dto.PetVaccineRequest;
+import com.example.pet_adoption.domain.vaccine.dto.PetVaccineResponse;
+import com.example.pet_adoption.domain.vaccine.dto.VaccineRequest;
 import com.example.pet_adoption.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
@@ -24,11 +26,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.file.AccessDeniedException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,16 +44,24 @@ public class AdoptionService {
     private final PublisherRepository publisherRepository;
     private final VaccineRepository vaccineRepository;
     private final PetVaccineService vaccinationService;
+    private final PetRepository petRepository;
+    private final AdoptionPetRepository adoptionPetRepository;
+    private final PetVaccineRepository petVaccineRepository;
 
     public AdoptionService(
-            AdoptionRepository adoptionRepository,
-            PublisherRepository publisherRepository,
-            VaccineRepository vaccineRepository,
-            PetVaccineService vaccinationService) {
+          AdoptionRepository adoptionRepository,
+          PublisherRepository publisherRepository,
+          VaccineRepository vaccineRepository,
+          PetVaccineService vaccinationService,
+          PetRepository petRepository,
+          AdoptionPetRepository adoptionPetRepository, PetVaccineRepository petVaccineRepository) {
         this.adoptionRepository = adoptionRepository;
         this.publisherRepository = publisherRepository;
         this.vaccineRepository = vaccineRepository;
         this.vaccinationService = vaccinationService;
+        this.petRepository = petRepository;
+        this.adoptionPetRepository = adoptionPetRepository;
+        this.petVaccineRepository = petVaccineRepository;
     }
 
     @Transactional
@@ -122,20 +132,19 @@ public class AdoptionService {
                 .map(AdoptionResponse::new);
     }
 
+    @Transactional
     public PetResponse addPet(
-        Long adoptionId,
-        @Valid PetRequest newPet,
-        Publisher publisher
-    ) throws AccessDeniedException {
+          Long adoptionId,
+          @Valid PetRequest newPet,
+          Publisher publisher
+    ) {
         Adoption adoption = adoptionRepository.findById(adoptionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        if (adoption.getStatus() != AdoptionStatus.UP_FOR_ADOPTION){
-            throw new ResponseStatusException(HttpStatus.CONFLICT);
-        }
-        if (!publisher.getId().equals(adoption.getPublisher().getId())){
-            throw new AccessDeniedException("Usuário inválido para adicionar pet");
-        }
+
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsUp(adoption);
+
         Pet pet = newPet.toEntity();
         vaccinationService.attachVaccinations(pet, newPet.vaccinations());
 
@@ -144,4 +153,166 @@ public class AdoptionService {
         adoptionRepository.flush();
         return PetResponse.fromEntity(pet);
     }
+
+
+    @Transactional
+    public AdoptionResponse update(
+          Long id,
+          @Valid AdoptionUpdateRequest request,
+          Publisher publisher) {
+
+        Adoption adoption = adoptionRepository.findById(id)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsUp(adoption);
+
+        adoption.update(
+              request.title(),
+              request.description(),
+              new Address(request.address())
+        );
+
+        return new AdoptionResponse(adoption);
+    }
+
+    @Transactional
+    public void cancel(Long id, Publisher publisher) {
+        Adoption adoption = adoptionRepository.findById(id)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsUpOrInProcess(adoption);
+
+        adoption.changeStatus(AdoptionStatus.CANCELED);
+    }
+
+    @Transactional
+    public PetResponse updateAPet(Long adoptionId, Long petId, PetUpdateRequest request, Publisher publisher) {
+        Adoption adoption = adoptionRepository.findById(adoptionId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsUp(adoption);
+
+        Pet pet = petRepository.findById(petId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPetBelongsAdoption(pet, adoption);
+
+        switch (request) {
+            case CatUpdateRequest catReq when pet instanceof Cat cat ->
+                cat.update(
+                      catReq.name(), catReq.description(), catReq.weight(),
+                      catReq.birth(), catReq.estimatedBirth(), catReq.genre(),
+                      catReq.castration(), catReq.generalTraits(), catReq.photoUrls(),
+                      catReq.breed(), catReq.catTraits()
+                );
+            case DogUpdateRequest dogReq when pet instanceof Dog dog ->
+                dog.update(
+                      dogReq.name(), dogReq.description(), dogReq.weight(),
+                      dogReq.birth(), dogReq.estimatedBirth(), dogReq.genre(),
+                      dogReq.castration(), dogReq.generalTraits(), dogReq.photoUrls(),
+                      dogReq.breed(), dogReq.dogTraits()
+                );
+            default -> throw new IllegalStateException("O tipo de atualização não corresponde à espécie do pet.");
+        };
+
+        return PetResponse.fromEntity(pet);
+    }
+
+    @Transactional
+    public void deactivate(Long adoptionId, Long petId, Publisher publisher) {
+        Adoption adoption = adoptionRepository.findById(adoptionId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsUp(adoption);
+
+        Pet pet = petRepository.findById(petId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPetBelongsAdoption(pet, adoption);
+
+        pet.deactivate();
+    }
+
+    @Transactional
+    public PetVaccineResponse addVaccination(
+          Long adoptionId, Long petId,
+          @Valid PetVaccineRequest request, Publisher publisher) {
+
+        Adoption adoption = adoptionRepository.findById(adoptionId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsUpOrInProcess(adoption);
+
+        Pet pet = petRepository.findById(petId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPetBelongsAdoption(pet, adoption);
+
+        Vaccine vaccine = vaccineRepository.findById(request.vaccineId())
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        pet.addVaccination(vaccine, request.appliedAt(), request.nextDoseAt());
+
+        PetVaccine vaccination = new PetVaccine(pet, vaccine, request.appliedAt(), request.nextDoseAt());
+
+        return new PetVaccineResponse(vaccination);
+    }
+
+    @Transactional
+    public void removeVaccination(Long adoptionId, Long petId, Long vaccinationId, Publisher publisher) {
+        Adoption adoption = adoptionRepository.findById(adoptionId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsUp(adoption);
+
+        Pet pet = petRepository.findById(petId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyPetBelongsAdoption(pet, adoption);
+
+        PetVaccine vaccination = petVaccineRepository.findById(vaccinationId)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        this.verifyVaccinationBelongsPet(pet, vaccination);
+
+        pet.removeVaccination(vaccination);
+    }
+
+    private void verifyAdoptionStatusIsUp(Adoption adoption) {
+        if (adoption.getStatus() != AdoptionStatus.UP_FOR_ADOPTION){
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+    }
+
+    private void verifyAdoptionStatusIsUpOrInProcess(Adoption adoption) {
+        if (adoption.getStatus() != AdoptionStatus.UP_FOR_ADOPTION
+                && adoption.getStatus() != AdoptionStatus.IN_PROGRESS){
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+    }
+
+    private void verifyPublisher(Adoption adoption, Publisher publisher) throws AccessDeniedException {
+        if (!publisher.getId().equals(adoption.getPublisher().getId())){
+            throw new AccessDeniedException("Usuário inválido para adicionar pet");
+        }
+    }
+
+    private void verifyPetBelongsAdoption(Pet pet, Adoption adoption){
+        if (!adoptionPetRepository.existisByAdoptionIdAndPetId(adoption.getId(), pet.getId())){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private void verifyVaccinationBelongsPet(Pet pet, PetVaccine vaccination){
+        if (!adoptionPetRepository.existsByIdAndPetId(vaccination.getId(), pet.getId())){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
 }

@@ -34,7 +34,7 @@ public abstract class Publisher implements UserDetails {
     private boolean active = true;
 
     @Enumerated(EnumType.STRING)
-    private Role role = Role.USER;
+    private final Role role = Role.USER;
 
     @Column(nullable = false, length = 11)
     protected String phone;

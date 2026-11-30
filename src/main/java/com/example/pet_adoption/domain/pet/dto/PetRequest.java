@@ -34,7 +34,7 @@ public sealed interface PetRequest permits CatRequest, DogRequest {
     @Size(min = 3, message = "Deve haver pelo menos três características gerais do pet")
     Set<GeneralTraits> generalTraits();
     @NotEmpty(message = "Deve haver pelo menos uma URL válida")
-    List< @URL String> photoUrls();
+    List< @URL(message = "URL inválida") String> photoUrls();
     @Valid
     List<PetVaccineRequest> vaccinations();
 

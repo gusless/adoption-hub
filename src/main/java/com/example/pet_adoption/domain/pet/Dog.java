@@ -1,15 +1,9 @@
 package com.example.pet_adoption.domain.pet;
 
-import com.example.pet_adoption.domain.address.Address;
-import com.example.pet_adoption.domain.adoption.Adoption;
 import com.example.pet_adoption.domain.pet.dto.DogRequest;
 import com.example.pet_adoption.domain.pet.pet_enums.*;
-import com.example.pet_adoption.domain.vaccine.PetVaccine;
 import com.example.pet_adoption.domain.vaccine.TargetSpecie;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -39,11 +33,34 @@ public class Dog extends Pet {
         super(dogRequest);
         this.breed = dogRequest.breed();
         this.dogTraits = dogRequest.dogTraits();
-
     }
 
-    public Dog(String name, String description, Double weight, LocalDate birth, boolean estimatedBirth, PetGenre genre, Castration castration, Set<GeneralTraits> generalTraits, List<String> photoUrls, DogBreed breed, Set<DogTraits> dogTraits) {
-        super(name, description, weight, birth, estimatedBirth, genre, castration, generalTraits, photoUrls);
+    public Dog(String name, String description, Double weight, LocalDate birth,
+               boolean estimatedBirth, PetGenre genre, Castration castration,
+               Set<GeneralTraits> generalTraits, List<String> photoUrls,
+               DogBreed breed, Set<DogTraits> dogTraits, boolean adopted) {
+        super(name, description, weight, birth, estimatedBirth,
+              genre, castration, generalTraits, photoUrls, adopted);
+        this.breed = breed;
+        this.dogTraits = dogTraits;
+    }
+
+    public Dog(String name, String description, Double weight, LocalDate birth,
+               boolean estimatedBirth, PetGenre genre, Castration castration,
+               Set<GeneralTraits> generalTraits, List<String> photoUrls,
+               DogBreed breed, Set<DogTraits> dogTraits) {
+        super(name, description, weight, birth, estimatedBirth,
+              genre, castration, generalTraits, photoUrls);
+        this.breed = breed;
+        this.dogTraits = dogTraits;
+    }
+
+    public void update(String name, String description, Double weight, LocalDate birth,
+                       boolean estimatedBirth, PetGenre genre, Castration castration,
+                       Set<GeneralTraits> generalTraits, List<String> photoUrls,
+                       DogBreed breed, Set<DogTraits> dogTraits) {
+        super.updateBase(name, description, weight, birth, estimatedBirth,
+              genre, castration, generalTraits, photoUrls);
         this.breed = breed;
         this.dogTraits = dogTraits;
     }
