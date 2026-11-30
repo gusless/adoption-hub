@@ -7,6 +7,9 @@ import com.example.pet_adoption.domain.pet.pet_enums.*;
 import com.example.pet_adoption.domain.vaccine.PetVaccine;
 import com.example.pet_adoption.domain.vaccine.TargetSpecie;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -31,25 +34,18 @@ public class Dog extends Pet {
 
     protected Dog(){}
 
-    public Dog(
-            String name, String description, Double weight, LocalDate birth,
-            boolean estimatedBirth, PetGenre genre, Castration castration,
-            Set<GeneralTraits> generalTraits, Adoption adoption,
-            List<PetVaccine> vaccinations, List<String> photoUrls, DogBreed breed,
-            Set<DogTraits> dogTraits) {
-        super(
-                name, description, weight, birth, estimatedBirth,
-                genre, castration, generalTraits,
-                vaccinations, photoUrls);
-        this.breed = breed;
-        this.dogTraits = dogTraits;
-    }
 
     public Dog(DogRequest dogRequest) {
         super(dogRequest);
         this.breed = dogRequest.breed();
         this.dogTraits = dogRequest.dogTraits();
 
+    }
+
+    public Dog(String name, String description, Double weight, LocalDate birth, boolean estimatedBirth, PetGenre genre, Castration castration, Set<GeneralTraits> generalTraits, List<String> photoUrls, DogBreed breed, Set<DogTraits> dogTraits) {
+        super(name, description, weight, birth, estimatedBirth, genre, castration, generalTraits, photoUrls);
+        this.breed = breed;
+        this.dogTraits = dogTraits;
     }
 
     @Override

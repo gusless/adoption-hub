@@ -4,6 +4,8 @@ import com.example.pet_adoption.domain.accounts.Publisher;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionFilter;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionRequest;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionResponse;
+import com.example.pet_adoption.domain.pet.dto.PetRequest;
+import com.example.pet_adoption.domain.pet.dto.PetResponse;
 import com.example.pet_adoption.repository.AdoptionRepository;
 import com.example.pet_adoption.service.AdoptionService;
 import jakarta.validation.Valid;
@@ -20,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import java.nio.file.AccessDeniedException;
 
 @RestController
 @RequestMapping("/adoptions")
@@ -45,6 +48,19 @@ public class AdoptionController {
         AdoptionResponse response = adoptionService.create(newAdoption, publisher.getId());
         URI uri = uriBuilder.path("/adoptions/{id}").buildAndExpand(response.id()).toUri();
 
+        return ResponseEntity.created(uri).body(response);
+    }
+
+    @PostMapping("/{adoptionId}/pets")
+    @Transactional
+    public ResponseEntity<PetResponse> addPet(
+            @PathVariable Long adoptionId,
+            @RequestBody @Valid PetRequest newPet,
+            @AuthenticationPrincipal Publisher publisher
+            ) throws AccessDeniedException {
+
+        PetResponse response = adoptionService.addPet(adoptionId, newPet, publisher);
+        URI uri = URI.create("/pets/" + response.id());
         return ResponseEntity.created(uri).body(response);
     }
 

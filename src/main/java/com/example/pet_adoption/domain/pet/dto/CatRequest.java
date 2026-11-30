@@ -1,7 +1,10 @@
 package com.example.pet_adoption.domain.pet.dto;
 
 import com.example.pet_adoption.domain.address.dto.AddressRequest;
+import com.example.pet_adoption.domain.pet.Cat;
+import com.example.pet_adoption.domain.pet.Pet;
 import com.example.pet_adoption.domain.pet.pet_enums.*;
+import com.example.pet_adoption.domain.vaccine.PetVaccine;
 import com.example.pet_adoption.domain.vaccine.dto.PetVaccineRequest;
 import jakarta.validation.constraints.*;
 
@@ -26,4 +29,21 @@ public record CatRequest(
         List<String> photoUrls,
         List<PetVaccineRequest> vaccinations
         ) implements PetRequest {
+
+        @Override
+        public Pet toEntity() {
+                return new Cat(
+                    name,
+                    description,
+                    weight,
+                    birth,
+                    estimatedBirth,
+                    genre,
+                    castration,
+                    generalTraits,
+                    photoUrls,
+                    breed,
+                    catTraits
+                );
+        }
 }

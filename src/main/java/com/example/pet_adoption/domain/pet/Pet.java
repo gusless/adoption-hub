@@ -69,14 +69,17 @@ public abstract class Pet {
     private List<String> photoUrls = new ArrayList<>();
 
     @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<AdoptionPet> adoptions = new ArrayList<>();
+    private final List<AdoptionPet> adoptions = new ArrayList<>();
+
+    @Column(name = "adopted", nullable = false)
+    private boolean adopted = false;
 
     protected Pet(){}
 
     public Pet(
             String name, String description, Double weight, LocalDate birth,
             boolean estimatedBirth, PetGenre genre, Castration castration,
-            Set<GeneralTraits> generalTraits, List<PetVaccine> vaccinations, List<String> photoUrls) {
+            Set<GeneralTraits> generalTraits,  List<String> photoUrls) {
         this.name = name;
         this.description = description;
         this.weight = weight;
@@ -85,7 +88,6 @@ public abstract class Pet {
         this.genre = genre;
         this.castration = castration;
         this.generalTraits = generalTraits;
-        this.vaccinations = vaccinations;
         this.photoUrls = photoUrls;
     }
 
@@ -180,8 +182,17 @@ public abstract class Pet {
         return photoUrls;
     }
 
+    public List<AdoptionPet> getAdoptions() {
+        return adoptions;
+    }
+
+    public boolean isAdopted() {
+        return adopted;
+    }
+
     public void addAdoption(AdoptionPet adoptionPet) {
         this.adoptions.add(adoptionPet);
+        this.adopted = true;
     }
 }
 

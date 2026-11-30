@@ -1,6 +1,7 @@
 package com.example.pet_adoption.domain.pet.dto;
 
 import com.example.pet_adoption.domain.address.dto.AddressRequest;
+import com.example.pet_adoption.domain.pet.Pet;
 import com.example.pet_adoption.domain.pet.pet_enums.Castration;
 import com.example.pet_adoption.domain.pet.pet_enums.GeneralTraits;
 import com.example.pet_adoption.domain.pet.pet_enums.PetGenre;
@@ -36,4 +37,6 @@ public sealed interface PetRequest permits CatRequest, DogRequest {
     List< @URL String> photoUrls();
     @Valid
     List<PetVaccineRequest> vaccinations();
+
+    Pet toEntity();
 }
