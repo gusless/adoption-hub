@@ -3,11 +3,11 @@ CREATE TABLE publisher (
     email VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
-    role VARCHAR(255) NOT NULL DEFAULT 'USER',
+    role VARCHAR(255) NOT NULL,
     phone VARCHAR(11) NOT NULL,
     address_id BIGINT,
 
     CONSTRAINT fk_publisher_address FOREIGN KEY (address_id) REFERENCES addresses(id),
     CONSTRAINT uk_publisher_email UNIQUE (email),
-    CONSTRAINT chk_publisher_role CHECK ( role IN ('USER', 'ADMIN') )
+    CONSTRAINT chk_publisher_role CHECK ( role IN ('USER', 'SHELTER', 'ADMIN') )
 );

@@ -3,6 +3,7 @@ package com.example.pet_adoption.domain.address.dto;
 import com.example.pet_adoption.domain.address.State;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import org.hibernate.validator.constraints.Length;
 
@@ -10,9 +11,7 @@ public record AddressRequest(
         @NotBlank(message = "Digite um CEP válido")
         @Pattern(regexp = "^\\d{5}-?\\d{3}$", message = "Deve ser inserido um CEP válido sem pontuação")
         String cep,
-        @NotBlank()
-        @Pattern(regexp = "^[A-Z]{2}$",
-                message = "A sigla do estado deve conter uma sigla de um estado brasileiro (ex: RN, SP)")
+        @NotNull(message = "Estado inválido")
         State state,
         @NotBlank(message = "Cidade inválida")
         @Length(max = 40,  message = "Deve haver no máximo 40 caracteres")

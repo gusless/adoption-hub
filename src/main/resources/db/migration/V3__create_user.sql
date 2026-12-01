@@ -7,7 +7,7 @@ CREATE TABLE users (
     genre VARCHAR(9) NOT NULL,
 
     CONSTRAINT fk_user_publisher FOREIGN KEY (id) REFERENCES publisher(id),
-    CONSTRAINT chk_user_genre CHECK ( genre IN ('MALE', 'FEMALE', 'OTHER') )
+    CONSTRAINT chk_user_genre CHECK ( genre IN ('MALE', 'FEMALE', 'OTHER') ),
     CONSTRAINT uk_users_cpf UNIQUE (cpf)
 
 );

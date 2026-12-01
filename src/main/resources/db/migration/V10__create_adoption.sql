@@ -9,6 +9,6 @@ CREATE TABLE adoptions (
     address_id BIGINT NOT NULL,
 
     CONSTRAINT fk_adoptions_publisher FOREIGN KEY (publisher_id) REFERENCES publisher(id),
-    CONSTRAINT fk_adoptions_address FOREIGN KEY (address_id) REFERENCES address(id)
+    CONSTRAINT fk_adoptions_address FOREIGN KEY (address_id) REFERENCES addresses(id)
 
 );

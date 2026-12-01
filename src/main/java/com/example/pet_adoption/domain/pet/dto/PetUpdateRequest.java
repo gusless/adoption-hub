@@ -4,6 +4,8 @@ import com.example.pet_adoption.domain.pet.Pet;
 import com.example.pet_adoption.domain.pet.pet_enums.Castration;
 import com.example.pet_adoption.domain.pet.pet_enums.GeneralTraits;
 import com.example.pet_adoption.domain.pet.pet_enums.PetGenre;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.Length;
 import org.hibernate.validator.constraints.URL;
@@ -12,6 +14,15 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
+@JsonTypeInfo(
+      use = JsonTypeInfo.Id.NAME,
+      include = JsonTypeInfo.As.PROPERTY,
+      property = "petType"
+)
+@JsonSubTypes({
+      @JsonSubTypes.Type(value = DogUpdateRequest.class, name = "DOG"),
+      @JsonSubTypes.Type(value = CatUpdateRequest.class, name = "CAT")
+})
 public sealed interface PetUpdateRequest permits CatUpdateRequest, DogUpdateRequest {
     @NotBlank @Length(max = 30, message = "O nome deve conter no máximo 30 caracteres.")
     String name();
@@ -20,18 +31,19 @@ public sealed interface PetUpdateRequest permits CatUpdateRequest, DogUpdateRequ
     String description();
 
     @Positive(message = "O peso deve ser maior que zero.")
+    @Digits(integer = 3, fraction = 2)
     Double weight();
 
     @Past(message = "Data inválida.")
     LocalDate birth();
 
-    @NotBlank(message = "Deve ser escolhido entre sim ou não.")
+    @NotNull(message = "Deve ser escolhido entre sim ou não.")
     boolean estimatedBirth();
 
-    @NotBlank(message = "Deve ser escolhido entre macho ou fêmea")
+    @NotNull(message = "Deve ser escolhido entre macho ou fêmea")
     PetGenre genre();
 
-    @NotBlank(message = "Deve ser escolhido um valor válido para castração")
+    @NotNull(message = "Deve ser escolhido um valor válido para castração")
     Castration castration();
 
     @NotEmpty(message = "Deve haver pelo menos três característica do pet")
@@ -41,7 +53,7 @@ public sealed interface PetUpdateRequest permits CatUpdateRequest, DogUpdateRequ
     @NotEmpty(message = "Deve haver pelo menos uma URL válida")
     List< @URL(message = "URL inválida") String> photoUrls();
 
-    @NotBlank
+    @NotNull
     boolean adopted();
 
     Pet toEntity();

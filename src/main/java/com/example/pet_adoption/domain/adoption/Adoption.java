@@ -47,8 +47,8 @@ public class Adoption {
     @Column(length = 2000)
     private String description;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "address_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "address_id", nullable = false)
     private Address address;
 
     protected Adoption(){}
