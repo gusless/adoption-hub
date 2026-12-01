@@ -1,5 +1,6 @@
 package com.example.pet_adoption.service;
 
+import aj.org.objectweb.asm.commons.InstructionAdapter;
 import com.example.pet_adoption.domain.address.State;
 import com.example.pet_adoption.domain.adoption.Adoption;
 import com.example.pet_adoption.domain.adoption.AdoptionStatus;
@@ -29,17 +30,17 @@ public final class AdoptionSpecification {
                 .and(hasDogBreed(filter.dogBreed()));
     }
 
-    private static Specification<Adoption> hasStatus(AdoptionStatus status) {
+    public static Specification<Adoption> hasStatus(AdoptionStatus status) {
         return (root, query, cb) ->
             status == null ? null : cb.equal(root.get("status"), status);
     }
 
-    private static Specification<Adoption> hasState(State state) {
+    public static Specification<Adoption> hasState(State state) {
         return (root, query, cb) ->
             state == null ? null : cb.equal(root.get("address").get("state"), state);
     }
 
-    private static Specification<Adoption> hasCity(String city) {
+    public static Specification<Adoption> hasCity(String city) {
         return (root, query, cb) -> {
             if (city == null || city.isBlank()) return null;
             return cb.like(
@@ -49,7 +50,7 @@ public final class AdoptionSpecification {
         };
     }
 
-    private static Specification<Adoption> hasSpecies(Specie specie){
+    public static Specification<Adoption> hasSpecies(Specie specie){
         return (root, query, cb) -> {
             if (specie == null) return null;
             query.distinct(true);
@@ -62,7 +63,7 @@ public final class AdoptionSpecification {
         };
     }
 
-    private static Specification<Adoption> hasStage(LifeStage stage){
+    public static Specification<Adoption> hasStage(LifeStage stage){
         return (root, query, cb) -> {
           if (stage == null) return null;
           query.distinct(true);
@@ -85,7 +86,7 @@ public final class AdoptionSpecification {
         };
     }
 
-    private static Specification<Adoption> hasGenre(PetGenre genre){
+    public static Specification<Adoption> hasGenre(PetGenre genre){
         return (root, query, cb) -> {
             if (genre == null) return null;
             query.distinct(true);
@@ -95,7 +96,7 @@ public final class AdoptionSpecification {
         };
     }
 
-    private static Specification<Adoption> hasCatBreed(CatBreed breed){
+    public static Specification<Adoption> hasCatBreed(CatBreed breed){
         return (root, query, cb) -> {
             if (breed == null) return null;
             query.distinct(true);
@@ -105,7 +106,7 @@ public final class AdoptionSpecification {
         };
     }
 
-    private static Specification<Adoption> hasDogBreed(DogBreed breed){
+    public static Specification<Adoption> hasDogBreed(DogBreed breed){
         return (root, query, cb) -> {
             if (breed == null) return null;
             query.distinct(true);
@@ -115,4 +116,8 @@ public final class AdoptionSpecification {
         };
     }
 
+    public static Specification<Adoption> belongsToPublisher(Long id) {
+        return (root, query, cb) ->
+              id == null ? null : cb.equal(root.get("publisher").get("id"), id);
+    }
 }
