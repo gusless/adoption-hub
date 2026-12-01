@@ -195,6 +195,10 @@ import java.util.*;
         this.active = false;
     }
 
+    public void markAsAdopted() {
+        this.adopted = true;
+    }
+
     public Long getId() {
         return id;
     }

@@ -1,14 +1,10 @@
 package com.example.pet_adoption.service;
 
 import com.example.pet_adoption.domain.accounts.Publisher;
+import com.example.pet_adoption.domain.accounts.User;
 import com.example.pet_adoption.domain.address.Address;
-import com.example.pet_adoption.domain.adoption.Adoption;
-import com.example.pet_adoption.domain.adoption.AdoptionPet;
-import com.example.pet_adoption.domain.adoption.AdoptionStatus;
-import com.example.pet_adoption.domain.adoption.dto.AdoptionFilter;
-import com.example.pet_adoption.domain.adoption.dto.AdoptionRequest;
-import com.example.pet_adoption.domain.adoption.dto.AdoptionResponse;
-import com.example.pet_adoption.domain.adoption.dto.AdoptionUpdateRequest;
+import com.example.pet_adoption.domain.adoption.*;
+import com.example.pet_adoption.domain.adoption.dto.*;
 import com.example.pet_adoption.domain.pet.Cat;
 import com.example.pet_adoption.domain.pet.Dog;
 import com.example.pet_adoption.domain.pet.Pet;
@@ -48,6 +44,7 @@ public class AdoptionService {
     private final PetRepository petRepository;
     private final AdoptionPetRepository adoptionPetRepository;
     private final PetVaccineRepository petVaccineRepository;
+    private final AdoptionInterestRepository interestRepository;
 
     public AdoptionService(
           AdoptionRepository adoptionRepository,
@@ -55,7 +52,7 @@ public class AdoptionService {
           VaccineRepository vaccineRepository,
           PetVaccineService vaccinationService,
           PetRepository petRepository,
-          AdoptionPetRepository adoptionPetRepository, PetVaccineRepository petVaccineRepository) {
+          AdoptionPetRepository adoptionPetRepository, PetVaccineRepository petVaccineRepository, AdoptionInterestRepository interestRepository) {
         this.adoptionRepository = adoptionRepository;
         this.publisherRepository = publisherRepository;
         this.vaccineRepository = vaccineRepository;
@@ -63,6 +60,7 @@ public class AdoptionService {
         this.petRepository = petRepository;
         this.adoptionPetRepository = adoptionPetRepository;
         this.petVaccineRepository = petVaccineRepository;
+        this.interestRepository = interestRepository;
     }
 
     @Transactional
@@ -285,6 +283,81 @@ public class AdoptionService {
         pet.removeVaccination(vaccination);
     }
 
+    @Transactional
+    public void requestAdoption(Long adoptionId, User adopter) {
+        Adoption adoption = findAdoption(adoptionId);
+        this.verifyAdoptionStatusIsUp(adoption);
+
+        if(adoption.getPublisher().getId().equals(adopter.getId())) {
+            throw new AccessDeniedException("Você não pode adotar um pet que você mesmo publicou");
+        }
+        if (interestRepository.existsByAdoptionIdAndAdopterIdAndStatus(adoptionId, adopter.getId(), InterestStatus.PENDING)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Você já manifestou interesse nessa adoção");
+        }
+
+        interestRepository.save(new AdoptionInterest(adoption, adopter));
+    }
+
+    @Transactional(readOnly = true)
+    public List<InterestResponse> listPendingInterests(Long adoptionId, Publisher publisher) {
+        Adoption adoption = findAdoption(adoptionId);
+        this.verifyPublisher(adoption, publisher);
+
+        return interestRepository.findByAdoptionIdAndStatus(adoptionId, InterestStatus.PENDING)
+                .stream()
+                .map(InterestResponse::new)
+                .toList();
+    }
+
+    @Transactional
+    public AdoptionResponse acceptInterest(Long adoptionId, Long interestId, Publisher publisher) {
+        Adoption adoption = findAdoption(adoptionId);
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsUp(adoption);
+
+        AdoptionInterest interest = interestRepository.findById(interestId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        if (!interest.getAdoption().getId().equals(adoptionId) || interest.getStatus() != InterestStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+
+        interest.accept();
+        adoption.startProgress(interest.getAdopter());
+
+        interestRepository.findByAdoptionIdAndStatus(adoptionId, InterestStatus.PENDING)
+                .forEach(AdoptionInterest::reject);
+
+        return new AdoptionResponse(adoption);
+    }
+
+    @Transactional
+    public AdoptionResponse cancelByAdopter(Long adoptionId, User adopter) {
+        Adoption adoption = findAdoption(adoptionId);
+        this.verifyAdoptionStatusIsUpOrInProcess(adoption);
+
+        if (adoption.getAdopter() == null || !adoption.getAdopter().getId().equals(adopter.getId())) {
+            throw new AccessDeniedException("Apenas o adotante desta adoção pode cancelá-la");
+        }
+
+        interestRepository.findByAdoptionIdAndStatus(adoptionId, InterestStatus.ACCEPTED)
+                .forEach(AdoptionInterest::cancel);
+
+        adoption.backToAvailable();
+
+        return new AdoptionResponse(adoption);
+    }
+
+    @Transactional
+    public AdoptionResponse complete(Long adoptionId, Publisher publisher) {
+        Adoption adoption = findAdoption(adoptionId);
+        this.verifyPublisher(adoption, publisher);
+        this.verifyAdoptionStatusIsInProgress(adoption);
+
+        adoption.complete();
+        return new AdoptionResponse(adoption);
+    }
+
     @Transactional(readOnly = true)
     public PagedModel<AdoptionResponse> findByPublisher(Publisher publisher, AdoptionStatus status, Pageable pageable) {
         Specification<Adoption> spec = AdoptionSpecification.belongsToPublisher(publisher.getId())
@@ -322,6 +395,17 @@ public class AdoptionService {
     private void verifyVaccinationBelongsPet(Pet pet, PetVaccine vaccination){
         if (!adoptionPetRepository.existsByIdAndPetId(vaccination.getId(), pet.getId())){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private Adoption findAdoption(Long id) {
+        return adoptionRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private void verifyAdoptionStatusIsInProgress(Adoption adoption) {
+        if (adoption.getStatus() != AdoptionStatus.IN_PROGRESS) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
     }
 }

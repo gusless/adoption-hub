@@ -1,6 +1,7 @@
 package com.example.pet_adoption.domain.adoption;
 
 import com.example.pet_adoption.domain.accounts.Publisher;
+import com.example.pet_adoption.domain.accounts.User;
 import com.example.pet_adoption.domain.address.Address;
 
 import com.example.pet_adoption.domain.pet.Pet;
@@ -20,8 +21,15 @@ public class Adoption {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    private Long version;
+
     @Column(length = 30, nullable = false)
     private String title;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "adopter_id")
+    private User adopter;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "publisher_id", nullable = false)
@@ -79,6 +87,33 @@ public class Adoption {
         this.address = address;
     }
 
+    public void startProgress(User adopter) {
+        if (status != AdoptionStatus.UP_FOR_ADOPTION) {
+            throw new IllegalStateException("A adoção não está disponível");
+        }
+        this.adopter = Objects.requireNonNull(adopter);
+        changeStatus(AdoptionStatus.IN_PROGRESS);
+    }
+
+    public void backToAvailable() {
+        if (status != AdoptionStatus.IN_PROGRESS) {
+            throw new IllegalStateException("A adoção não está em andamento");
+        }
+        this.adopter = null;
+        changeStatus(AdoptionStatus.UP_FOR_ADOPTION);
+    }
+
+    public void complete() {
+        if (status != AdoptionStatus.IN_PROGRESS) {
+            throw new IllegalStateException("A adoção não está em andamento");
+        }
+        adoptionPets.stream()
+                .map(AdoptionPet::getPet)
+                .filter(Pet::isActive)
+                .forEach(Pet::markAsAdopted);
+        changeStatus(AdoptionStatus.ADOPTED);
+    }
+
     public Long getId() {
         return id;
     }
@@ -114,5 +149,7 @@ public class Adoption {
     public Address getAddress() {
         return address;
     }
+
+    public User getAdopter() { return adopter; }
 
 }

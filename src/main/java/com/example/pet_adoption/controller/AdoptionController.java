@@ -1,11 +1,9 @@
 package com.example.pet_adoption.controller;
 
 import com.example.pet_adoption.domain.accounts.Publisher;
+import com.example.pet_adoption.domain.accounts.User;
 import com.example.pet_adoption.domain.adoption.Adoption;
-import com.example.pet_adoption.domain.adoption.dto.AdoptionFilter;
-import com.example.pet_adoption.domain.adoption.dto.AdoptionRequest;
-import com.example.pet_adoption.domain.adoption.dto.AdoptionResponse;
-import com.example.pet_adoption.domain.adoption.dto.AdoptionUpdateRequest;
+import com.example.pet_adoption.domain.adoption.dto.*;
 import com.example.pet_adoption.domain.pet.dto.PetRequest;
 import com.example.pet_adoption.domain.pet.dto.PetResponse;
 import com.example.pet_adoption.domain.pet.dto.PetUpdateRequest;
@@ -19,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +26,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.nio.file.AccessDeniedException;
+import java.util.List;
 
 @RestController
 @RequestMapping("/adoptions")
@@ -152,6 +152,45 @@ public class AdoptionController {
               adoptionId, petId, vaccinationId, publisher
         );
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/interests")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<Void> requestAdoption(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User adopter) {
+        adoptionService.requestAdoption(id, adopter);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @GetMapping("/{id}/interests")
+    public ResponseEntity<List<InterestResponse>> listInterests(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Publisher publisher) {
+        return ResponseEntity.ok(adoptionService.listPendingInterests(id, publisher));
+    }
+
+    @PatchMapping("/{id}/interests/{interestId}/accept")
+    public ResponseEntity<AdoptionResponse> acceptInterest(
+            @PathVariable Long id,
+            @PathVariable Long interestId,
+            @AuthenticationPrincipal Publisher publisher) {
+        return ResponseEntity.ok(adoptionService.acceptInterest(id, interestId, publisher));
+    }
+
+    @PatchMapping("/{id}/adopter-cancel")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<AdoptionResponse> cancelByAdopter(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User adopter) {
+        return ResponseEntity.ok(adoptionService.cancelByAdopter(id, adopter));
+    }
+
+    @PatchMapping("/{id}/complete")
+    public ResponseEntity<AdoptionResponse> complete(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Publisher publisher) {
+        return ResponseEntity.ok(adoptionService.complete(id, publisher));
     }
 
 }
