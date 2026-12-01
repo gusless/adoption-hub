@@ -25,31 +25,33 @@ public abstract class Publisher implements UserDetails {
     @OneToMany(mappedBy = "publisher")
     protected final Set<Adoption> adoptions = new HashSet<>();
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     protected String email;
 
     @Column(nullable = false)
     private String password;
 
+    @Column(nullable = false)
     private boolean active = true;
 
     @Enumerated(EnumType.STRING)
-    private final Role role = Role.USER;
+    private Role role;
 
     @Column(nullable = false, length = 11)
     protected String phone;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "address_id")
     protected Address address;
 
     protected Publisher(){}
 
-    public Publisher(String email, String password, String phone, Address address) {
+    public Publisher(String email, String password, String phone, Address address, Role role) {
         this.email = email;
         this.password = password;
         this.phone = phone;
         this.address = address;
+        this.role = role;
     }
 
     @Override

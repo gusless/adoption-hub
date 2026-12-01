@@ -20,66 +20,66 @@ import java.time.Period;
 import java.util.*;
 
 @Entity
-@Table(name = "pets")
-@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
-@DiscriminatorColumn(name = "pet_type", discriminatorType = DiscriminatorType.STRING)
-public abstract class Pet {
+    @Table(name = "pets")
+    @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+    @DiscriminatorColumn(name = "pet_type", discriminatorType = DiscriminatorType.STRING)
+    public abstract class Pet {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+        @Id
+        @GeneratedValue(strategy = GenerationType.IDENTITY)
+        private Long id;
 
-    @Column(length = 30, nullable = false)
-    private String name;
+        @Column(length = 30, nullable = false)
+        private String name;
 
-    @Column(length = 2000)
-    private String description;
+        @Column(length = 2000)
+        private String description;
 
-    private Double weight;
+        private Double weight;
 
-    @Column(nullable = false)
-    private LocalDate birth;
+        @Column(nullable = false)
+        private LocalDate birth;
 
-    @Column(nullable = false)
-    private boolean estimatedBirth;
+        @Column(nullable = false)
+        private boolean estimatedBirth;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private PetGenre genre;
+        @Enumerated(EnumType.STRING)
+        @Column(nullable = false)
+        private PetGenre genre;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Castration castration;
+        @Enumerated(EnumType.STRING)
+        @Column(nullable = false)
+        private Castration castration;
 
-    @ElementCollection
-    @CollectionTable(
-            name = "general_traits",
-            joinColumns = @JoinColumn(name = "pet_id")
-    )
-    @Enumerated(EnumType.STRING)
-    @Column(name = "trait")
-    private Set<GeneralTraits> generalTraits = new HashSet<>();
+        @ElementCollection
+        @CollectionTable(
+              name = "general_traits",
+              joinColumns = @JoinColumn(name = "pet_id")
+        )
+        @Enumerated(EnumType.STRING)
+        @Column(name = "trait")
+        private Set<GeneralTraits> generalTraits = new HashSet<>();
 
-    @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, orphanRemoval = true)
-    private final List<PetVaccine> vaccinations = new ArrayList<>();
+        @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, orphanRemoval = true)
+        private final List<PetVaccine> vaccinations = new ArrayList<>();
 
-    @ElementCollection
-    @CollectionTable(
-            name = "pet_photos",
-            joinColumns = @JoinColumn(name = "pet_id")
-    )
-    @OrderColumn(name = "display_order")
-    @Column(name = "url", nullable = false, length = 500)
-    private List<String> photoUrls = new ArrayList<>();
+        @ElementCollection
+        @CollectionTable(
+              name = "pet_photos",
+              joinColumns = @JoinColumn(name = "pet_id")
+        )
+        @OrderColumn(name = "display_order")
+        @Column(name = "url", nullable = false, length = 500)
+        private List<String> photoUrls = new ArrayList<>();
 
-    @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, orphanRemoval = true)
-    private final List<AdoptionPet> adoptions = new ArrayList<>();
+        @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, orphanRemoval = true)
+        private final List<AdoptionPet> adoptions = new ArrayList<>();
 
-    @Column(name = "adopted", nullable = false)
-    private boolean adopted = false;
+        @Column(name = "adopted", nullable = false)
+        private boolean adopted = false;
 
-    @Column(name = "active", nullable = false)
-    private boolean active = true;
+        @Column(name = "active", nullable = false)
+        private boolean active = true;
 
     protected Pet(){}
 

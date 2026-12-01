@@ -11,10 +11,10 @@ import java.util.*;
 @Table(name = "shelters")
 public class Shelter extends Publisher {
 
-    @Column(name = "shelter_name", nullable = false)
+    @Column(name = "shelter_name", nullable = false, length = 250)
     private String shelterName;
 
-    @Column(nullable = false, updatable = false, length = 14)
+    @Column(nullable = false, updatable = false, unique = true, length = 14)
     private String cnpj;
 
     @ElementCollection
@@ -38,7 +38,7 @@ public class Shelter extends Publisher {
 
     public Shelter(String email, String password, String phone, Address address,
                    String shelterName, String cnpj, List<String> photoUrls) {
-        super(email, password, phone, address);
+        super(email, password, phone, address, Role.SHELTER);
         this.shelterName = shelterName;
         this.cnpj = cnpj;
         this.photoUrls = photoUrls;

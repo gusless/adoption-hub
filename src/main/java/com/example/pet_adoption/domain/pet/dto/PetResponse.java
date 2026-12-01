@@ -8,11 +8,22 @@ import com.example.pet_adoption.domain.pet.pet_enums.GeneralTraits;
 import com.example.pet_adoption.domain.pet.pet_enums.PetGenre;
 import com.example.pet_adoption.domain.vaccine.PetVaccine;
 import com.example.pet_adoption.domain.vaccine.dto.PetVaccineResponse;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
+@JsonTypeInfo(
+      use = JsonTypeInfo.Id.NAME,
+      include = JsonTypeInfo.As.PROPERTY,
+      property = "petType"
+)
+@JsonSubTypes({
+      @JsonSubTypes.Type(value = DogResponse.class, name = "DOG"),
+      @JsonSubTypes.Type(value = CatResponse.class, name = "CAT")
+})
 public sealed interface PetResponse permits CatResponse, DogResponse {
     Long id();
     String name();

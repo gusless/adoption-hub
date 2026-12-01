@@ -25,6 +25,7 @@ import jakarta.validation.constraints.NotEmpty;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -284,6 +285,15 @@ public class AdoptionService {
         pet.removeVaccination(vaccination);
     }
 
+    @Transactional(readOnly = true)
+    public PagedModel<AdoptionResponse> findByPublisher(Publisher publisher, AdoptionStatus status, Pageable pageable) {
+        Specification<Adoption> spec = AdoptionSpecification.belongsToPublisher(publisher.getId())
+              .and(AdoptionSpecification.hasStatus(status));
+        Page<AdoptionResponse> page = adoptionRepository.findAll(spec, pageable)
+              .map(AdoptionResponse::new);
+        return new PagedModel<>(page);
+    }
+
     private void verifyAdoptionStatusIsUp(Adoption adoption) {
         if (adoption.getStatus() != AdoptionStatus.UP_FOR_ADOPTION){
             throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -304,7 +314,7 @@ public class AdoptionService {
     }
 
     private void verifyPetBelongsAdoption(Pet pet, Adoption adoption){
-        if (!adoptionPetRepository.existisByAdoptionIdAndPetId(adoption.getId(), pet.getId())){
+        if (!adoptionPetRepository.existsByAdoptionIdAndPetId(adoption.getId(), pet.getId())){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
     }
@@ -314,5 +324,4 @@ public class AdoptionService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
     }
-
 }

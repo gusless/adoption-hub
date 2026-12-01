@@ -19,7 +19,7 @@ public record CatRequest(
         Double weight,
         LocalDate birth,
         boolean estimatedBirth,
-        @NotBlank(message = "O gato deve ter uma raça, caso não saiba, selecione Sem Raça Definida (SRD)")
+        @NotNull(message = "O gato deve ter uma raça, caso não saiba, selecione Sem Raça Definida (SRD)")
         CatBreed breed, //cat
         PetGenre genre,
         Castration castration,

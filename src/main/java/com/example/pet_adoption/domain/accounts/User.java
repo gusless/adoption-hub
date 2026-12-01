@@ -31,15 +31,12 @@ public class User extends Publisher {
     @ManyToMany(mappedBy = "collaborators")
     private final Set<Shelter> shelters = new HashSet<>();
 
-    @OneToMany(mappedBy = "adopter")
-    private final Set<Pet> adoptedPets = new HashSet<>();
-
     protected User(){}
 
     public User(String email, String password, String phone,
                 Address address, String name, String cpf, String photoUrl,
                 LocalDate birth, Genre genre) {
-        super(email, password, phone, address);
+        super(email, password, phone, address, Role.USER);
         this.name = name;
         this.cpf = cpf;
         this.photoUrl = photoUrl;
@@ -71,7 +68,4 @@ public class User extends Publisher {
         return shelters;
     }
 
-    public Set<Pet> getAdoptedPets() {
-        return adoptedPets;
-    }
 }
