@@ -15,23 +15,32 @@ import java.util.Set;
 public sealed interface PetUpdateRequest permits CatUpdateRequest, DogUpdateRequest {
     @NotBlank @Length(max = 30, message = "O nome deve conter no máximo 30 caracteres.")
     String name();
+
     @Length(max = 2000, message = "A descrição deve conter no máximo 2000 caracteres.")
     String description();
+
     @Positive(message = "O peso deve ser maior que zero.")
     Double weight();
+
     @Past(message = "Data inválida.")
     LocalDate birth();
+
     @NotBlank(message = "Deve ser escolhido entre sim ou não.")
     boolean estimatedBirth();
+
     @NotBlank(message = "Deve ser escolhido entre macho ou fêmea")
     PetGenre genre();
+
     @NotBlank(message = "Deve ser escolhido um valor válido para castração")
     Castration castration();
+
     @NotEmpty(message = "Deve haver pelo menos três característica do pet")
     @Size(min = 3, message = "Deve haver pelo menos três características gerais do pet")
     Set<GeneralTraits> generalTraits();
+
     @NotEmpty(message = "Deve haver pelo menos uma URL válida")
     List< @URL(message = "URL inválida") String> photoUrls();
+
     @NotBlank
     boolean adopted();
 

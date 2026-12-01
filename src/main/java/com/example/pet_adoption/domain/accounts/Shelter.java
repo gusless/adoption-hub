@@ -38,7 +38,7 @@ public class Shelter extends Publisher {
 
     public Shelter(String email, String password, String phone, Address address,
                    String shelterName, String cnpj, List<String> photoUrls) {
-        super(email, password, phone, address);
+        super(email, password, phone, address, Role.SHELTER);
         this.shelterName = shelterName;
         this.cnpj = cnpj;
         this.photoUrls = photoUrls;

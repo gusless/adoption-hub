@@ -39,7 +39,7 @@ public class User extends Publisher {
     public User(String email, String password, String phone,
                 Address address, String name, String cpf, String photoUrl,
                 LocalDate birth, Genre genre) {
-        super(email, password, phone, address);
+        super(email, password, phone, address, Role.USER);
         this.name = name;
         this.cpf = cpf;
         this.photoUrl = photoUrl;

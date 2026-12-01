@@ -154,8 +154,4 @@ public class AdoptionController {
         return ResponseEntity.noContent().build();
     }
 
-
-
-
-
 }
