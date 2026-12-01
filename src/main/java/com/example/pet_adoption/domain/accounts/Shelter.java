@@ -11,10 +11,10 @@ import java.util.*;
 @Table(name = "shelters")
 public class Shelter extends Publisher {
 
-    @Column(name = "shelter_name", nullable = false)
+    @Column(name = "shelter_name", nullable = false, length = 250)
     private String shelterName;
 
-    @Column(nullable = false, updatable = false, length = 14)
+    @Column(nullable = false, updatable = false, unique = true, length = 14)
     private String cnpj;
 
     @ElementCollection

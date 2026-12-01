@@ -304,7 +304,7 @@ public class AdoptionService {
     }
 
     private void verifyPetBelongsAdoption(Pet pet, Adoption adoption){
-        if (!adoptionPetRepository.existisByAdoptionIdAndPetId(adoption.getId(), pet.getId())){
+        if (!adoptionPetRepository.existsByAdoptionIdAndPetId(adoption.getId(), pet.getId())){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
     }

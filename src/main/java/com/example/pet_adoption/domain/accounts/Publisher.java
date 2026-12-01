@@ -39,7 +39,7 @@ public abstract class Publisher implements UserDetails {
     @Column(nullable = false, length = 11)
     protected String phone;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JoinColumn(name = "address_id")
     protected Address address;
 

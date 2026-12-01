@@ -7,6 +7,7 @@ import com.example.pet_adoption.domain.vaccine.dto.PetVaccineRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,7 +20,7 @@ public record CatUpdateRequest (
       Double weight,
       LocalDate birth,
       boolean estimatedBirth,
-      @NotBlank(message = "O gato deve ter uma raça, caso não saiba, selecione Sem Raça Definida (SRD)")
+      @NotNull(message = "O gato deve ter uma raça, caso não saiba, selecione Sem Raça Definida (SRD)")
       CatBreed breed, //cat
       PetGenre genre,
       Castration castration,

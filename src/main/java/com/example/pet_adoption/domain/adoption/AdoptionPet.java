@@ -14,7 +14,7 @@ public class AdoptionPet {
     @JoinColumn(name = "adoption_id", nullable = false)
     private Adoption adoption;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.PERSIST)
     @JoinColumn(name = "pet_id", nullable = false)
     private Pet pet;
 
