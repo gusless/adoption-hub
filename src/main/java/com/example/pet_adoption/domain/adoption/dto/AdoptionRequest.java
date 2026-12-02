@@ -14,9 +14,8 @@ public record AdoptionRequest(
         @NotBlank @Length(max = 100, message = "O título deve haver no máximo 30 caracteres")
         String title,
 
-        @Valid
         @NotEmpty(message = "A adoção deve conter pelo menos um pet")
-        Set<PetRequest> pets,
+        Set<@Valid PetRequest> pets,
 
         @NotBlank(message = "Deve ser feita uma descrição da adoção")
         @Length(max = 2000, message = "A descrição deve ter no máximo 2000 caracteres")
