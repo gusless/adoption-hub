@@ -1,6 +1,5 @@
 package com.example.pet_adoption.configuration;
 
-import com.example.pet_adoption.domain.accounts.Role;
 import com.example.pet_adoption.service.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +11,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,19 +34,26 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+          HttpSecurity http,
+          CustomSecurityErrorHandler securityErrorHandler
+    ) throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
               .cors(Customizer.withDefaults())
+              .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
               .sessionManagement(session
                     -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+              .exceptionHandling(ex -> ex
+                    .authenticationEntryPoint(securityErrorHandler) //401: sem token ou token inválido
+                    .accessDeniedHandler(securityErrorHandler) //403: autenticado, mas sem ROLE_ADMIN
+              )
               .authorizeHttpRequests(auth -> auth
-                    //auth
+                    .requestMatchers("/h2-console", "/h2-console/**").permitAll()
                     .requestMatchers("/auth/**").permitAll()
-                    //gets públicos
+                    .requestMatchers("/error").permitAll()
                     .requestMatchers(HttpMethod.GET, "/adoptions", "/adoptions/{id}").permitAll()
                     .requestMatchers(HttpMethod.GET, "/users/{id}/adoptions").permitAll()
                     .requestMatchers(HttpMethod.GET, "/vaccines").permitAll()
-                    //posts privados
                     .requestMatchers(HttpMethod.POST, "/vaccines").hasAuthority("ROLE_ADMIN")
                     .anyRequest().authenticated()
 
@@ -68,9 +75,13 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173")); // portas comuns de React/Vite
+        configuration.setAllowedOrigins(List.of(
+              "http://localhost:3000",
+              "http://localhost:5173",
+              "http://localhost:4200"
+        ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

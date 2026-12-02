@@ -56,8 +56,7 @@ public sealed interface PetRequest permits CatRequest, DogRequest {
     @NotEmpty(message = "Deve haver pelo menos uma URL válida")
     List< @URL(message = "URL inválida") String> photoUrls();
 
-    @Valid
-    List<PetVaccineRequest> vaccinations();
+    List<@Valid PetVaccineRequest> vaccinations();
 
     Pet toEntity();
 }
