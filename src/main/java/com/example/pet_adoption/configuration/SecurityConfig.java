@@ -1,5 +1,6 @@
 package com.example.pet_adoption.configuration;
 
+import com.example.pet_adoption.domain.accounts.Role;
 import com.example.pet_adoption.service.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,7 +45,11 @@ public class SecurityConfig {
                     //gets públicos
                     .requestMatchers(HttpMethod.GET, "/adoptions", "/adoptions/{id}").permitAll()
                     .requestMatchers(HttpMethod.GET, "/users/{id}/adoptions").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/vaccines").permitAll()
+                    //posts privados
+                    .requestMatchers(HttpMethod.POST, "/vaccines").hasAuthority("ROLE_ADMIN")
                     .anyRequest().authenticated()
+
               )
               .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
               .build();

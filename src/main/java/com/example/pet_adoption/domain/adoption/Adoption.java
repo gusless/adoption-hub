@@ -24,7 +24,7 @@ public class Adoption {
     @Version
     private Long version;
 
-    @Column(length = 30, nullable = false)
+    @Column(length = 100, nullable = false)
     private String title;
 
     @ManyToOne(fetch = FetchType.LAZY)

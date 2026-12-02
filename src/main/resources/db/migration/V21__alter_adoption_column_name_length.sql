@@ -1,0 +1,2 @@
+ALTER TABLE adoptions
+    ALTER COLUMN title TYPE VARCHAR(100);

@@ -37,7 +37,8 @@ public record RegisterUserRequest (
       @Pattern(regexp = "^\\d{10,11}$", message = "Telefone deve conter DDD + número (10 ou 11 dígitos)")
       @NotBlank String phone,
 
-      @NotBlank Genre genre,
+      @NotNull(message = "O gênero deve ser informado")
+      Genre genre,
 
       @URL String photoUrl,
 

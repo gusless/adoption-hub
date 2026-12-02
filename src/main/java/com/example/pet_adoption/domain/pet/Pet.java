@@ -87,8 +87,8 @@ import java.util.*;
           String name, String description, Double weight, LocalDate birth,
           boolean estimatedBirth, PetGenre genre, Castration castration,
           Set<GeneralTraits> generalTraits,  List<String> photoUrls) {
-        this.name = name;
-        this.description = description;
+        this.name = trimString(name);
+        this.description = trimString(description);
         this.weight = weight;
         this.birth = birth;
         this.estimatedBirth = estimatedBirth;
@@ -102,8 +102,8 @@ import java.util.*;
             String name, String description, Double weight, LocalDate birth,
             boolean estimatedBirth, PetGenre genre, Castration castration,
             Set<GeneralTraits> generalTraits,  List<String> photoUrls, boolean adopted) {
-        this.name = name;
-        this.description = description;
+        this.name = trimString(name);
+        this.description = trimString(description);
         this.weight = weight;
         this.birth = birth;
         this.estimatedBirth = estimatedBirth;
@@ -115,8 +115,8 @@ import java.util.*;
     }
 
     public Pet(PetRequest petRequest) {
-        this.name = petRequest.name();
-        this.description= petRequest.description();
+        this.name = trimString(petRequest.name());
+        this.description= trimString(petRequest.description());
         this.weight = petRequest.weight();
         this.birth = petRequest.birth();
         this.estimatedBirth = petRequest.estimatedBirth();
@@ -161,6 +161,12 @@ import java.util.*;
 
         this.photoUrls.clear();
         this.photoUrls = photoUrls;
+    }
+
+    protected static String trimString(String toTrim){
+        return (toTrim != null )
+              ? toTrim.trim()
+              : null;
     }
 
     public abstract TargetSpecie getTargetSpecies();

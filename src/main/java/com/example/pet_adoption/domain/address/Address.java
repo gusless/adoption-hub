@@ -64,48 +64,44 @@ public class Address {
     public Address(AddressUpdateRequest address) {
         setCep(address.cep());
         this.state = address.state();
-        this.city = address.city();
-        this.neighborhood = address.neighborhood();
-        this.street = address.street();
+        setCity(address.city());
+        setNeighborhood(address.neighborhood());
+        setStreet(address.street());
         setNumber(address.number());
-        this.complement = address.complement();
+        setComplement(address.complement());
     }
 
-    public void setCep(String cep) {
+    private void setCep(String cep) {
         this.cep = (cep != null)
                 ? cep.replaceAll("\\D", "")
                 : null;
     }
 
-    public void setState(State state) {
-        this.state = state;
-    }
-
-    public void setCity(String city) {
+    private void setCity(String city) {
         this.city = (city != null)
                 ? city.trim()
                 : null;
     }
 
-    public void setNeighborhood(String neighborhood) {
+    private void setNeighborhood(String neighborhood) {
         this.neighborhood = (neighborhood != null)
                 ? neighborhood.trim()
                 : null;
     }
 
-    public void setStreet(String street) {
+    private void setStreet(String street) {
         this.street = (street != null)
                 ? street.trim()
                 : null;
     }
 
-    public void setNumber(String number) {
+    private void setNumber(String number) {
         this.number = (number != null)
                 ? number.trim().toUpperCase()
                 : "S/N";
     }
 
-    public void setComplement(String complement) {
+    private void setComplement(String complement) {
         this.complement = (complement != null)
                 ? complement.trim()
                 : null;

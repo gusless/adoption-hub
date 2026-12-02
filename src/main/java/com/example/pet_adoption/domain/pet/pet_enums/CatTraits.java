@@ -4,6 +4,7 @@ public enum CatTraits {
 
     LAP_CAT("Gosta de ficar no colo"),
     LAP_AVOIDANT("Evita ficar no colo"),
+    CLIMBER("Gosta de escalar"),
     PURRING("Ronrona frequentemente"),
     KNEADING("Tem hábito de amassar com as patas"),
     HEAD_BUTTING("Esfrega a cabeça nas pessoas"),
