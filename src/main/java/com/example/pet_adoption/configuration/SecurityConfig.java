@@ -55,6 +55,8 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/users/{id}/adoptions").permitAll()
                     .requestMatchers(HttpMethod.GET, "/vaccines").permitAll()
                     .requestMatchers(HttpMethod.POST, "/vaccines").hasAuthority("ROLE_ADMIN")
+                    .requestMatchers(HttpMethod.PUT, "/vaccines").hasAuthority("ROLE_ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/vaccines").hasAuthority("ROLE_ADMIN")
                     .anyRequest().authenticated()
 
               )
