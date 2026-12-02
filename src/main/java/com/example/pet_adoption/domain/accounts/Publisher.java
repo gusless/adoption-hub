@@ -93,4 +93,6 @@ public abstract class Publisher implements UserDetails {
     public Address getAddress() {
         return address;
     }
+
+    public abstract String getDisplayName();
 }

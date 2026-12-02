@@ -10,6 +10,7 @@ import com.example.pet_adoption.domain.vaccine.PetVaccine;
 import com.example.pet_adoption.domain.vaccine.dto.PetVaccineResponse;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import org.hibernate.Hibernate;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -38,7 +39,7 @@ public sealed interface PetResponse permits CatResponse, DogResponse {
     List<String> photoUrls();
 
     static PetResponse fromEntity(Pet pet){
-        return switch (pet) {
+        return switch (Hibernate.unproxy(pet)) {
             case Cat cat -> CatResponse.fromEntity(cat);
             case Dog dog -> DogResponse.fromEntity(dog);
             default -> throw new IllegalArgumentException("Tipo de pet não suportado");

@@ -4,6 +4,7 @@ package com.example.pet_adoption.domain.accounts;
 import com.example.pet_adoption.domain.address.Address;
 import com.example.pet_adoption.domain.pet.Pet;
 import jakarta.persistence.*;
+import org.jspecify.annotations.NullMarked;
 
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -33,12 +34,18 @@ public class User extends Publisher {
 
     protected User(){}
 
+    @Override
+    @NullMarked
+    public String getDisplayName() {
+        return name;
+    }
+
     public User(String email, String password, String phone,
                 Address address, String name, String cpf, String photoUrl,
                 LocalDate birth, Genre genre) {
         super(email, password, phone, address, Role.USER);
-        this.name = name;
-        this.cpf = cpf;
+        setName(name);
+        setCpf(cpf);
         this.photoUrl = photoUrl;
         this.birth = birth;
         this.genre = genre;
@@ -68,4 +75,15 @@ public class User extends Publisher {
         return shelters;
     }
 
+    private void setCpf(String cpf) {
+        this.cpf = (cpf != null)
+              ? cpf.replaceAll("\\D", "")
+              : null;
+    }
+
+    private void setName(String name) {
+        this.name = (name != null)
+              ? name.trim()
+              : null;
+    }
 }

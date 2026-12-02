@@ -2,6 +2,7 @@ package com.example.pet_adoption.domain.accounts;
 
 import com.example.pet_adoption.domain.address.Address;
 import jakarta.persistence.*;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -36,11 +37,17 @@ public class Shelter extends Publisher {
 
     protected Shelter(){}
 
+    @Override
+    @NullMarked
+    public String getDisplayName() {
+        return shelterName;
+    }
+
     public Shelter(String email, String password, String phone, Address address,
                    String shelterName, String cnpj, List<String> photoUrls) {
         super(email, password, phone, address, Role.SHELTER);
-        this.shelterName = shelterName;
-        this.cnpj = cnpj;
+        setShelterName(shelterName);
+        setCnpj(cnpj);
         this.photoUrls = photoUrls;
     }
 
@@ -58,5 +65,17 @@ public class Shelter extends Publisher {
 
     public Set<User> getCollaborators() {
         return collaborators;
+    }
+
+    private void setShelterName(String shelterName) {
+        this.shelterName = (shelterName != null)
+              ? shelterName.trim()
+              : null;
+    }
+
+    private void setCnpj(String cnpj) {
+        this.cnpj = (cnpj != null)
+              ? cnpj.replaceAll("\\D", "")
+              : null;
     }
 }
