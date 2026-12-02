@@ -58,7 +58,7 @@ public enum GeneralTraits {
     AGILE("Ágil"),
     FAST("Rápido"),
     SLOW("Lento"),
-    ENDURANT("Resistente fisicamente"),
+    ENDURANCE("Resistente fisicamente"),
     PLAYFUL_ENERGY("Cheio de energia para brincar"),
     RESTLESS("Inquieto"),
     HYPERACTIVE("Hiperativo"),
@@ -158,7 +158,7 @@ public enum GeneralTraits {
     HIGH_PREY_DRIVE("Forte impulso de perseguir presas"),
     LOW_PREY_DRIVE("Baixo impulso de perseguir presas"),
     TERRITORY_MARKING("Marca território"),
-    PATROLING_BEHAVIOR("Comportamento de patrulhamento"),
+    PATROLLING_BEHAVIOR("Comportamento de patrulhamento"),
 
     // CARACTERÍSTICAS FÍSICAS
     SMALL_SIZE("Pequeno porte"),

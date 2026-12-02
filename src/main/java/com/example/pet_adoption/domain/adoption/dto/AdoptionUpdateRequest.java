@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import org.hibernate.validator.constraints.Length;
 
 public record AdoptionUpdateRequest(
-      @NotBlank @Length(max = 30, message = "O título deve haver no máximo 30 caracteres")
+      @NotBlank @Length(max = 100, message = "O título deve haver no máximo 30 caracteres")
       String title,
 
       @NotBlank(message = "Deve ser feita uma descrição da adoção")

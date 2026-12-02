@@ -3,6 +3,7 @@ package com.example.pet_adoption.service;
 import aj.org.objectweb.asm.commons.InstructionAdapter;
 import com.example.pet_adoption.domain.address.State;
 import com.example.pet_adoption.domain.adoption.Adoption;
+import com.example.pet_adoption.domain.adoption.AdoptionPet;
 import com.example.pet_adoption.domain.adoption.AdoptionStatus;
 import com.example.pet_adoption.domain.adoption.dto.AdoptionFilter;
 import com.example.pet_adoption.domain.pet.Cat;
@@ -10,9 +11,12 @@ import com.example.pet_adoption.domain.pet.Dog;
 import com.example.pet_adoption.domain.pet.Pet;
 import com.example.pet_adoption.domain.pet.pet_enums.*;
 import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
 
 public final class AdoptionSpecification {
 
@@ -54,7 +58,8 @@ public final class AdoptionSpecification {
         return (root, query, cb) -> {
             if (specie == null) return null;
             query.distinct(true);
-            Join<Adoption, Pet> petJoin = root.join("pets");
+            Join<Adoption, AdoptionPet> adoptionPetJoin = root.join("adoptionPets");
+            Join<AdoptionPet, Pet> petJoin = adoptionPetJoin.join("pet");
 
             return switch (specie) {
                 case Specie.CAT -> cb.equal(petJoin.type(), Cat.class);
@@ -63,26 +68,36 @@ public final class AdoptionSpecification {
         };
     }
 
-    public static Specification<Adoption> hasStage(LifeStage stage){
+    public static Specification<Adoption> hasStage(List<LifeStage> stages) {
         return (root, query, cb) -> {
-          if (stage == null) return null;
-          query.distinct(true);
-          Join<Adoption, Pet> petJoin = root.join("pets");
+            if (stages == null || stages.isEmpty()) return null;
 
-          LocalDate today = LocalDate.now();
-          LocalDate bornBeforeOrOn = today.minusYears(stage.getMinAgeYears());
+            query.distinct(true);
+            Join<Adoption, AdoptionPet> adoptionPetJoin = root.join("adoptionPets");
+            Join<AdoptionPet, Pet> petJoin = adoptionPetJoin.join("pet");
 
-          if (stage == LifeStage.SENIOR) {
-              return cb.lessThanOrEqualTo(petJoin.get("birth"),
-                  LifeStage.SENIOR.getMinAgeYears());
-          }
+            LocalDate today = LocalDate.now();
 
-          LocalDate bornAfter = today.minusYears(stage.getMaxAgeYears());
+            List<Predicate> stagePredicates = stages.stream()
+                  .filter(Objects::nonNull)
+                  .map(stage -> {
+                      LocalDate bornBeforeOrOn = today.minusYears(stage.getMinAgeYears());
 
-          return cb.and(
-              cb.greaterThan(petJoin.get("birth"), bornAfter),
-              cb.lessThanOrEqualTo(petJoin.get("birth"), bornBeforeOrOn)
-          );
+                      if (stage == LifeStage.SENIOR) {
+                          return cb.lessThanOrEqualTo(petJoin.get("birth"), bornBeforeOrOn);
+                      }
+
+                      LocalDate bornAfter = today.minusYears(stage.getMaxAgeYears());
+                      return cb.and(
+                            cb.greaterThan(petJoin.get("birth"), bornAfter),
+                            cb.lessThanOrEqualTo(petJoin.get("birth"), bornBeforeOrOn)
+                      );
+                  })
+                  .toList();
+
+            if (stagePredicates.isEmpty()) return null;
+
+            return cb.or(stagePredicates.toArray(new Predicate[0]));
         };
     }
 
@@ -90,7 +105,8 @@ public final class AdoptionSpecification {
         return (root, query, cb) -> {
             if (genre == null) return null;
             query.distinct(true);
-            Join<Adoption, Pet> petJoin = root.join("pets");
+            Join<Adoption, AdoptionPet> adoptionPetJoin = root.join("adoptionPets");
+            Join<AdoptionPet, Pet> petJoin = adoptionPetJoin.join("pet");
 
             return cb.equal(petJoin.get("genre"), genre);
         };
@@ -100,8 +116,11 @@ public final class AdoptionSpecification {
         return (root, query, cb) -> {
             if (breed == null) return null;
             query.distinct(true);
-            Join<Adoption, Cat> catJoin = cb.treat(
-                root.join("pets"), Cat.class);
+
+            Join<Adoption, AdoptionPet> adoptionPetJoin = root.join("adoptionPets");
+            Join<AdoptionPet, Pet> petJoin = adoptionPetJoin.join("pet");
+            Join<AdoptionPet, Cat> catJoin = cb.treat(petJoin, Cat.class);
+
             return cb.equal(catJoin.get("breed"), breed);
         };
     }
@@ -110,8 +129,11 @@ public final class AdoptionSpecification {
         return (root, query, cb) -> {
             if (breed == null) return null;
             query.distinct(true);
-            Join<Adoption, Dog> dogJoin = cb.treat(
-                root.join("pets"), Dog.class);
+
+            Join<Adoption, AdoptionPet> adoptionPetJoin = root.join("adoptionPets");
+            Join<AdoptionPet, Pet> petJoin = adoptionPetJoin.join("pet");
+            Join<AdoptionPet, Dog> dogJoin = cb.treat(petJoin, Dog.class);
+
             return cb.equal(dogJoin.get("breed"), breed);
         };
     }

@@ -88,7 +88,6 @@ public class AdoptionService {
     }
 
     private Map<Long, Vaccine> loadVaccines(
-            @Valid @NotEmpty(message = "A adoção deve conter pelo menos um pet")
             Set<PetRequest> pets) {
         List<Long> vaccineIds = pets.stream()
                 .filter(p -> p.vaccinations() != null)

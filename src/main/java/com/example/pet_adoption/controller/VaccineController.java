@@ -1,13 +1,16 @@
 package com.example.pet_adoption.controller;
 
+import com.example.pet_adoption.domain.vaccine.TargetSpecie;
 import com.example.pet_adoption.domain.vaccine.Vaccine;
 import com.example.pet_adoption.domain.vaccine.dto.VaccineRequest;
 import com.example.pet_adoption.domain.vaccine.dto.VaccineResponse;
 import com.example.pet_adoption.domain.vaccine.dto.VaccineUpdateRequest;
 import com.example.pet_adoption.repository.VaccineRepository;
+import com.example.pet_adoption.service.VaccineService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
@@ -25,9 +28,11 @@ import java.net.URI;
 public class VaccineController {
 
     private final VaccineRepository repository;
+    private final VaccineService vaccineService;
 
-    public VaccineController(VaccineRepository repository){
+    public VaccineController(VaccineRepository repository, VaccineService vaccineService){
         this.repository = repository;
+        this.vaccineService = vaccineService;
     }
 
     @PostMapping
@@ -55,13 +60,11 @@ public class VaccineController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public ResponseEntity<PagedModel<VaccineResponse>> getAllVaccines(
-            @PageableDefault(size = 20) Pageable pageable
-            ){
-        Page<VaccineResponse> page = repository
-                .findAll(pageable)
-                .map(VaccineResponse::new);
-        return ResponseEntity.ok(new PagedModel<>(page));
+    public ResponseEntity<Page<VaccineResponse>> ListAll(
+          @PageableDefault(size = 100, sort = "name", direction = Sort.Direction.ASC) Pageable pageable,
+          @RequestParam(required = false) TargetSpecie target
+        ){
+        return ResponseEntity.ok(vaccineService.findByTarget(target, pageable));
     }
 
     @PutMapping("/{id}")
@@ -76,6 +79,18 @@ public class VaccineController {
         vaccine.updateInfos(vaccineUpdated);
 
         return ResponseEntity.ok(new VaccineResponse(vaccine));
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deleteVaccine(
+          @PathVariable Long id
+    ){
+        Vaccine vaccine = repository.findById(id)
+              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        repository.deleteById(vaccine.getId());
+        return ResponseEntity.noContent().build();
     }
 
 }
