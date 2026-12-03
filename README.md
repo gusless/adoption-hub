@@ -105,7 +105,67 @@ Para rodar com PostgreSQL local ou em produção, é necessário definir as vari
 
 ## Como Rodar com o Frontend
 
-> *Seção em construção.*
+### Pré-requisitos
+
+* [Node.js](https://nodejs.org/) versão 18 ou superior *(já inclui o `npm`)*
+* [Git](https://git-scm.com/)
+* Backend do projeto em execução *(veja a seção **Como Rodar o Backend** acima)*
+
+Para conferir as versões instaladas:
+
+```bash
+node -v
+npm -v
+```
+
+### Passo a passo
+
+1. **Clone o repositório** *(se ainda não tiver)*:
+   ```bash
+   git clone <URL_DO_REPOSITORIO>
+   cd adoption-hub
+   ```
+
+2. **Entre na pasta do frontend:**
+   ```bash
+   cd frontend
+   ```
+
+3. **Instale as dependências:**
+   ```bash
+   npm install
+   ```
+
+4. **Configure a URL da API** *(caso o projeto utilize variável de ambiente)*:
+   Crie um arquivo `.env` dentro da pasta `frontend/` com o seguinte conteúdo:
+   ```env
+   VITE_API_URL=http://localhost:8080
+   ```
+   > *Ajuste a porta caso o backend esteja rodando em outra porta diferente da `8080`.*
+
+5. **Inicie o servidor de desenvolvimento:**
+   ```bash
+   npm run dev
+   ```
+
+6. **Acesse no navegador:**
+   O terminal exibirá o endereço local da aplicação, normalmente: [http://localhost:5173](http://localhost:5173).
+
+### Scripts disponíveis
+
+| Comando | O que faz |
+| :--- | :--- |
+| `npm run dev` | Inicia o servidor de desenvolvimento |
+| `npm run build` | Gera a versão de produção na pasta `dist/` |
+| `npm run preview` | Pré-visualiza localmente a versão de produção |
+| `npm run lint` | Verifica o código com o ESLint |
+
+### Problemas comuns
+
+* **`npm: command not found`:** O Node.js não está instalado ou não foi adicionado ao PATH do sistema.
+* **Tela em branco ou erro de rede:** O backend não está em execução ou a URL configurada no `.env` está incorreta.
+* **Porta `5173` em uso:** O Vite seleciona outra porta automaticamente; utilize o endereço exibido no terminal.
+* **Erro após `npm install`:** Apague a pasta `node_modules` e execute `npm install` novamente.
 
 ---
 
