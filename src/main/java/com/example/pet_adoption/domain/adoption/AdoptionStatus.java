@@ -15,4 +15,12 @@ public enum AdoptionStatus {
     public String getDisplayName() {
         return displayName;
     }
+
+    public boolean canTransitionTo(AdoptionStatus target) {
+        return switch (this) {
+            case UP_FOR_ADOPTION   -> target == IN_PROGRESS || target == CANCELED;
+            case IN_PROGRESS       -> target == UP_FOR_ADOPTION || target == ADOPTED || target == CANCELED;
+            case ADOPTED, CANCELED -> false;
+        };
+    }
 }

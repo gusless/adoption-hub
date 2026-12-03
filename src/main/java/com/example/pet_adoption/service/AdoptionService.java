@@ -176,13 +176,16 @@ public class AdoptionService {
 
     @Transactional
     public void cancel(Long id, Publisher publisher) {
-        Adoption adoption = adoptionRepository.findById(id)
-              .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
+        Adoption adoption = findAdoption(id);
         this.verifyPublisher(adoption, publisher);
         this.verifyAdoptionStatusIsUpOrInProcess(adoption);
 
-        adoption.changeStatus(AdoptionStatus.CANCELED);
+        interestRepository.findByAdoptionIdAndStatus(id, InterestStatus.PENDING)
+                .forEach(AdoptionInterest::reject);
+        interestRepository.findByAdoptionIdAndStatus(id, InterestStatus.ACCEPTED)
+                .forEach(AdoptionInterest::cancel);
+
+        adoption.cancel();
     }
 
     @Transactional
@@ -331,20 +334,49 @@ public class AdoptionService {
     }
 
     @Transactional
-    public AdoptionResponse cancelByAdopter(Long adoptionId, User adopter) {
-        Adoption adoption = findAdoption(adoptionId);
-        this.verifyAdoptionStatusIsUpOrInProcess(adoption);
+    public void cancelByAdopter(Long adoptionId, User adopter) {
 
-        if (adoption.getAdopter() == null || !adoption.getAdopter().getId().equals(adopter.getId())) {
-            throw new AccessDeniedException("Apenas o adotante desta adoção pode cancelá-la");
+        Adoption adoption = findAdoption(adoptionId);
+
+        AdoptionInterest interest = interestRepository
+                .findByAdoptionIdAndAdopterId(adoptionId, adopter.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Interesse não encontrado"
+                ));
+
+        if (interest.getStatus() == InterestStatus.CANCELED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Este interesse já foi cancelado"
+            );
         }
 
-        interestRepository.findByAdoptionIdAndStatus(adoptionId, InterestStatus.ACCEPTED)
-                .forEach(AdoptionInterest::cancel);
+        if (interest.getStatus() == InterestStatus.REJECTED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Este interesse foi rejeitado e não pode ser cancelado"
+            );
+        }
 
-        adoption.backToAvailable();
+        if (interest.getStatus() == InterestStatus.PENDING) {
 
-        return new AdoptionResponse(adoption);
+            interest.cancel();
+            return;
+        }
+
+        if (interest.getStatus() == InterestStatus.ACCEPTED) {
+
+            if (adoption.getStatus() != AdoptionStatus.IN_PROGRESS) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "A adoção não está em andamento"
+                );
+            }
+
+            interest.cancel();
+            adoption.backToAvailable();
+        }
     }
 
     @Transactional

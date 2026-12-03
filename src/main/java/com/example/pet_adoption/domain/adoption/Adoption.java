@@ -69,8 +69,13 @@ public class Adoption {
         changeStatus(AdoptionStatus.UP_FOR_ADOPTION);
     }
 
-    public void changeStatus(AdoptionStatus newStatus){
+    private void changeStatus(AdoptionStatus newStatus) {
         Objects.requireNonNull(newStatus, "O status da adoção não pode ser nulo");
+        if (this.status != null && !this.status.canTransitionTo(newStatus)) {
+            throw new InvalidAdoptionStateException(
+                    "A adoção não pode ir de '" + status.getDisplayName()
+                            + "' para '" + newStatus.getDisplayName() + "'.");
+        }
         this.status = newStatus;
         statusHistory.add(new StatusChange(newStatus));
     }
@@ -88,30 +93,26 @@ public class Adoption {
     }
 
     public void startProgress(User adopter) {
-        if (status != AdoptionStatus.UP_FOR_ADOPTION) {
-            throw new IllegalStateException("A adoção não está disponível");
-        }
-        this.adopter = Objects.requireNonNull(adopter);
+        Objects.requireNonNull(adopter, "O adotante não pode ser nulo");
         changeStatus(AdoptionStatus.IN_PROGRESS);
+        this.adopter = adopter;
     }
 
     public void backToAvailable() {
-        if (status != AdoptionStatus.IN_PROGRESS) {
-            throw new IllegalStateException("A adoção não está em andamento");
-        }
-        this.adopter = null;
         changeStatus(AdoptionStatus.UP_FOR_ADOPTION);
+        this.adopter = null;
     }
 
     public void complete() {
-        if (status != AdoptionStatus.IN_PROGRESS) {
-            throw new IllegalStateException("A adoção não está em andamento");
-        }
+        changeStatus(AdoptionStatus.ADOPTED);
         adoptionPets.stream()
                 .map(AdoptionPet::getPet)
                 .filter(Pet::isActive)
                 .forEach(Pet::markAsAdopted);
-        changeStatus(AdoptionStatus.ADOPTED);
+    }
+
+    public void cancel() {
+        changeStatus(AdoptionStatus.CANCELED);
     }
 
     public Long getId() {

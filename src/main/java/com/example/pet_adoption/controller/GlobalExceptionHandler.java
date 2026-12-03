@@ -2,7 +2,10 @@ package com.example.pet_adoption.controller;
 
 import com.example.pet_adoption.controller.dto.ApiErrorResponse;
 import com.example.pet_adoption.controller.dto.FieldValidationError;
+import com.example.pet_adoption.domain.adoption.InvalidAdoptionStateException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -48,5 +51,18 @@ public class GlobalExceptionHandler {
               errors
         );
         return ResponseEntity.status(status).body(body);
+    }
+
+    @ExceptionHandler({ConcurrencyFailureException.class, DataIntegrityViolationException.class})
+    public ResponseEntity<ApiErrorResponse> handleConflict(Exception ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT,
+                "A operação conflitou com outra requisição. Atualize e tente novamente.",
+                request.getRequestURI(), List.of());
+    }
+
+    @ExceptionHandler(InvalidAdoptionStateException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidState(
+            InvalidAdoptionStateException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI(), List.of());
     }
 }
