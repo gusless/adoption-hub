@@ -1,5 +1,5 @@
 -- ============================================================================
--- V22__seed_demo_data.sql (Ambiente Demo H2)
+-- V23__seed_demo_data.sql (Ambiente Demo H2)
 -- Senha padrão para todas as contas: 123456
 -- Hash BCrypt ($2a$10$): $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
 -- ============================================================================

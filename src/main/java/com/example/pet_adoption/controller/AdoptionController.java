@@ -178,12 +178,13 @@ public class AdoptionController {
         return ResponseEntity.ok(adoptionService.acceptInterest(id, interestId, publisher));
     }
 
-    @PatchMapping("/{id}/adopter-cancel")
+    @PatchMapping("/{id}/interests/cancel")
     @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<AdoptionResponse> cancelByAdopter(
+    public ResponseEntity<AdoptionResponse> cancelInterest(
             @PathVariable Long id,
             @AuthenticationPrincipal User adopter) {
-        return ResponseEntity.ok(adoptionService.cancelByAdopter(id, adopter));
+        adoptionService.cancelByAdopter(id, adopter);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/complete")
