@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --color-terracotta-orange: #F97316;
+  --color-terracotta-hover: #EA580C;
+  --color-terracotta-tint: #FFEDE6;
+  --color-on-terracotta: #341100;
+  --color-shelter-indigo: #4F46E5;
+  --color-shelter-indigo-tint: #F2EFFF;
+  --color-canvas-bg: #F8FAFC;
+  --color-card-surface: #FFFFFF;
+  --color-subtle-border: #E2E8F0;
+  --color-status-available: #16A34A;
+  --color-status-available-bg: #F0FDF4;
+  --color-status-available-text: #005320;
+  --color-status-progress: #D97706;
+  --color-status-progress-bg: #FFEDE3;
+  --color-status-progress-text: #6E3900;
+  --color-status-adopted: #475569;
+  --color-status-adopted-bg: #EAF1FF;
+  --color-status-adopted-text: #233144;
+  --color-status-cancelled: #DC2626;
+  --color-status-cancelled-bg: #FFEDEA;
+  --color-status-cancelled-text: #93000B;
+  --color-light-primary: #C45600;
+  --color-light-surface: #F8FAFC;
+  --color-light-on-surface: #0F172A;
+  --color-light-on-surface-variant: #475569;
+  --color-light-outline: #64748B;
+  --font-headline: "Be Vietnam Pro", sans-serif;
+  --font-title: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  vertical-align: middle;
+  user-select: none;
+}
