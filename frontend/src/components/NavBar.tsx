@@ -1,5 +1,5 @@
 import { type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 interface NavbarProps {
@@ -15,11 +15,20 @@ export default function Navbar({
 }: NavbarProps) {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = () => {
     logout();
     navigate('/');
   };
+
+  const rawName =
+    user?.name ||
+    (user as any)?.shelterName ||
+    user?.email?.split('@')[0] ||
+    'Conta';
+  const firstName = rawName.trim().split(' ')[0];
+  const isMyAdoptions = location.pathname === '/my-adoptions';
 
   return (
     <header className="sticky top-0 z-40 bg-card-surface border-b border-subtle-border shadow-sm">
@@ -81,7 +90,12 @@ export default function Navbar({
             <>
               <Link
                 to="/my-adoptions"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-light-on-surface-variant hover:text-shelter-indigo hover:bg-canvas-bg transition-colors"
+                aria-current={isMyAdoptions ? 'page' : undefined}
+                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                  isMyAdoptions
+                    ? 'bg-shelter-indigo-tint text-shelter-indigo'
+                    : 'text-light-on-surface-variant hover:text-shelter-indigo hover:bg-canvas-bg'
+                }`}
               >
                 Meus Anúncios
               </Link>
@@ -89,7 +103,7 @@ export default function Navbar({
                 <span className="material-symbols-outlined text-[16px] text-shelter-indigo">
                   {user?.role === 'ROLE_SHELTER' ? 'verified' : 'person'}
                 </span>
-                <span className="max-w-[120px] truncate">{user?.name.split(' ')[0]}</span>
+                <span className="max-w-[120px] truncate">{firstName}</span>
               </div>
               <button
                 type="button"

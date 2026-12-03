@@ -1,12 +1,23 @@
 import type { ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
+import AdoptionDetailPage from './pages/AdoptionDetailPage';
+import CreateAdoptionPage from './pages/CreateAdoptionPage';
+import MyAdoptionsPage from './pages/MyAdoptionsPage';
+import EditAdoptionPage from './pages/EditAdoptionPage';
+import ShelterProfilePage from './pages/ShelterProfilePage';
+import AdminVaccinesPage from './pages/AdminVacinesPage';
 
 function PrivateRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <>{children}</> : <Navigate to="/auth" replace />;
+  const location = useLocation();
+  return isAuthenticated ? (
+    <>{children}</>
+  ) : (
+    <Navigate to="/auth" state={{ from: location.pathname }} replace />
+  );
 }
 
 export default function App() {
@@ -16,15 +27,21 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/auth" element={<AuthPage />} />
-          <Route
-            path="/adoptions/:id"
-            element={<div className="p-8">Detalhes do Anúncio (Tela 2)</div>}
-          />
+          <Route path="/adoptions/:id" element={<AdoptionDetailPage />} />
+          <Route path="/shelters/:id" element={<ShelterProfilePage />} />
           <Route
             path="/adoptions/new"
             element={
               <PrivateRoute>
-                <div className="p-8">Publicar Anúncio (Tela 4)</div>
+                <CreateAdoptionPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/adoptions/:id/edit"
+            element={
+              <PrivateRoute>
+                <EditAdoptionPage />
               </PrivateRoute>
             }
           />
@@ -32,7 +49,15 @@ export default function App() {
             path="/my-adoptions"
             element={
               <PrivateRoute>
-                <div className="p-8">Meus Anúncios (Tela 5)</div>
+                <MyAdoptionsPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/admin/vaccines"
+            element={
+              <PrivateRoute>
+                <AdminVaccinesPage />
               </PrivateRoute>
             }
           />

@@ -19,7 +19,7 @@ const STATUS_BADGE: Record<
   AdoptionStatus,
   { label: string; bg: string; text: string; dot: string }
 > = {
-  AVAILABLE: {
+  UP_FOR_ADOPTION: {
     label: 'Para adoção',
     bg: 'bg-status-available-bg',
     text: 'text-status-available-text',
@@ -37,7 +37,7 @@ const STATUS_BADGE: Record<
     text: 'text-status-adopted-text',
     dot: 'bg-status-adopted',
   },
-  CANCELLED: {
+  CANCELED: {
     label: 'Cancelado',
     bg: 'bg-status-cancelled-bg',
     text: 'text-status-cancelled-text',
@@ -64,8 +64,10 @@ const CASTRATION_LABEL: Record<CastrationStatus, { label: string; style: string 
   },
 };
 
-function formatRelativeDate(isoDate: string): string {
+function formatRelativeDate(isoDate?: string): string {
+  if (!isoDate) return 'Recente';
   const created = new Date(isoDate);
+  if (Number.isNaN(created.getTime())) return 'Recente';
   const now = new Date();
   const diffDays = Math.floor((now.getTime() - created.getTime()) / (1000 * 60 * 60 * 24));
   if (diffDays <= 0) return 'Publicado hoje';
@@ -83,10 +85,10 @@ export default function HomePage() {
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
-  const [sort, setSort] = useState('createdAt,desc');
+  const [sort, setSort] = useState('id,desc');
 
   // Filtros
-  const [status, setStatus] = useState<AdoptionStatus>('AVAILABLE');
+  const [status, setStatus] = useState<AdoptionStatus>('UP_FOR_ADOPTION');
   const [stateUf, setStateUf] = useState('');
   const [city, setCity] = useState('');
   const [specie, setSpecie] = useState<Specie | ''>('');
@@ -135,7 +137,7 @@ export default function HomePage() {
   };
 
   const handleClearFilters = () => {
-    setStatus('AVAILABLE');
+    setStatus('UP_FOR_ADOPTION');
     setStateUf('');
     setCity('');
     setSpecie('');
@@ -207,7 +209,7 @@ export default function HomePage() {
                 </legend>
                 {(
                   [
-                    { value: 'AVAILABLE', label: 'Para adoção' },
+                    { value: 'UP_FOR_ADOPTION', label: 'Para adoção' },
                     { value: 'IN_PROGRESS', label: 'Adoção em progresso' },
                     { value: 'ADOPTED', label: 'Adotado' },
                   ] as const
@@ -405,8 +407,8 @@ export default function HomePage() {
                   }}
                   className="rounded-lg border border-subtle-border bg-card-surface px-3 py-1.5 text-sm text-light-on-surface focus:border-shelter-indigo focus:outline-none"
                 >
-                  <option value="createdAt,desc">Mais recentes</option>
-                  <option value="createdAt,asc">Mais antigos</option>
+                  <option value="id,desc">Mais recentes</option>
+                <option value="id,asc">Mais antigos</option>
                   <option value="title,asc">Título (A–Z)</option>
                 </select>
               </div>
@@ -453,7 +455,7 @@ export default function HomePage() {
                   const coverImage =
                     mainPet?.photoUrls?.[0] ||
                     'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80';
-                  const statusStyle = STATUS_BADGE[adoption.status] || STATUS_BADGE.AVAILABLE;
+                  const statusStyle = STATUS_BADGE[adoption.status] || STATUS_BADGE.UP_FOR_ADOPTION;
                   const castrationInfo = mainPet
                     ? CASTRATION_LABEL[mainPet.castrationStatus]
                     : null;

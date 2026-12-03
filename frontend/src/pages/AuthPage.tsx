@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authService } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import type { Gender } from '../types/api';
@@ -12,7 +12,9 @@ const UFS = [
 
 export default function AuthPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
+  const redirectTo = (location.state as { from?: string } | null)?.from || '/';
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [profileType, setProfileType] = useState<'individual' | 'shelter'>('individual');
@@ -32,8 +34,8 @@ export default function AuthPage() {
 
   // Estados Pessoa Física (User)
   const [cpf, setCpf] = useState('');
-  const [birthDate, setBirthDate] = useState('');
-  const [gender, setGender] = useState<Gender | ''>('');
+  const [birth, setBirth] = useState('');
+  const [genre, setGenre] = useState<Gender | ''>('');
   const [photoUrl, setPhotoUrl] = useState('');
 
   // Estados Abrigo / ONG (Shelter)
@@ -41,7 +43,7 @@ export default function AuthPage() {
   const [shelterPhotos, setShelterPhotos] = useState<string[]>(['']);
 
   // Estados de Endereço
-  const [zipCode, setZipCode] = useState('');
+  const [cep, setCep] = useState('');
   const [state, setState] = useState('');
   const [city, setCity] = useState('');
   const [neighborhood, setNeighborhood] = useState('');
@@ -51,7 +53,7 @@ export default function AuthPage() {
 
   // Busca automática de CEP via ViaCEP
   const handleCepLookup = async () => {
-    const cleanCep = zipCode.replace(/\D/g, '');
+    const cleanCep = cep.replace(/\D/g, '');
     if (cleanCep.length !== 8) return;
     try {
       const res = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
@@ -77,7 +79,7 @@ export default function AuthPage() {
         password: loginPassword,
       });
       login(response.data);
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     } catch (err: any) {
       setErrorMsg(
         err.response?.data?.message || 'E-mail ou senha inválidos. Verifique seus dados.'
@@ -93,7 +95,7 @@ export default function AuthPage() {
     setLoading(true);
 
     const addressPayload = {
-      zipCode: zipCode.replace(/\D/g, ''),
+      cep: cep.replace(/\D/g, ''),
       state,
       city,
       neighborhood,
@@ -109,12 +111,12 @@ export default function AuthPage() {
           email,
           password,
           cpf: cpf.replace(/\D/g, ''),
-          birthDate,
+          birth,
           phone: phone.replace(/\D/g, ''),
-          gender: gender as Gender,
+          genre: genre as Gender,
           photoUrl: photoUrl.trim() || undefined,
           address: addressPayload,
-        });
+        } as any);
         login(response.data);
       } else {
         const validPhotos = shelterPhotos.map((u) => u.trim()).filter(Boolean);
@@ -124,17 +126,17 @@ export default function AuthPage() {
           return;
         }
         const response = await authService.registerShelter({
-          name,
+          shelterName: name,
           email,
           password,
           cnpj: cnpj.replace(/\D/g, ''),
           phone: phone.replace(/\D/g, ''),
           photoUrls: validPhotos,
           address: addressPayload,
-        });
+        } as any);
         login(response.data);
       }
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     } catch (err: any) {
       const backendErrors = err.response?.data?.errors;
       if (Array.isArray(backendErrors) && backendErrors.length > 0) {
@@ -433,7 +435,7 @@ export default function AuthPage() {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Crie uma senha forte"
+                        placeholder="Ex: Senha@123"
                         className="w-full rounded-lg border border-subtle-border bg-card-surface pl-3.5 pr-11 py-2.5 text-sm text-light-on-surface focus:border-shelter-indigo focus:ring-2 focus:ring-shelter-indigo/20 focus:outline-none"
                       />
                       <button
@@ -450,7 +452,7 @@ export default function AuthPage() {
                       <span className="material-symbols-outlined text-[15px] text-shelter-indigo">
                         info
                       </span>
-                      Mín. 8 caracteres, letra maiúscula, minúscula, número e símbolo
+                      Mín. 8 caracteres, letra maiúscula, minúscula, número e símbolo (@$!%*?&#._-)
                     </span>
                   </label>
 
@@ -475,8 +477,8 @@ export default function AuthPage() {
                         <input
                           type="date"
                           required
-                          value={birthDate}
-                          onChange={(e) => setBirthDate(e.target.value)}
+                          value={birth}
+                          onChange={(e) => setBirth(e.target.value)}
                           className="w-full rounded-lg border border-subtle-border bg-card-surface px-3.5 py-2.5 text-sm text-light-on-surface focus:border-shelter-indigo focus:ring-2 focus:ring-shelter-indigo/20 focus:outline-none"
                         />
                       </label>
@@ -499,8 +501,8 @@ export default function AuthPage() {
                         <span className="text-xs font-semibold text-light-on-surface">Gênero</span>
                         <select
                           required
-                          value={gender}
-                          onChange={(e) => setGender(e.target.value as Gender)}
+                          value={genre}
+                          onChange={(e) => setGenre(e.target.value as Gender)}
                           className="w-full rounded-lg border border-subtle-border bg-card-surface px-3.5 py-2.5 text-sm text-light-on-surface focus:border-shelter-indigo focus:ring-2 focus:ring-shelter-indigo/20 focus:outline-none"
                         >
                           <option value="">Selecione</option>
@@ -610,10 +612,10 @@ export default function AuthPage() {
                       <input
                         type="text"
                         required
-                        value={zipCode}
-                        onChange={(e) => setZipCode(e.target.value)}
+                        value={cep}
+                        onChange={(e) => setCep(e.target.value)}
                         onBlur={handleCepLookup}
-                        placeholder="59000-000"
+                        placeholder="59000000"
                         className="w-full rounded-lg border border-subtle-border bg-card-surface pl-3.5 pr-10 py-2.5 text-sm text-light-on-surface focus:border-shelter-indigo focus:ring-2 focus:ring-shelter-indigo/20 focus:outline-none"
                       />
                       <button

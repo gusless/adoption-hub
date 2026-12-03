@@ -1,9 +1,13 @@
 export type Role = 'ROLE_USER' | 'ROLE_SHELTER' | 'ROLE_ADMIN';
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
-export type AdoptionStatus = 'AVAILABLE' | 'IN_PROGRESS' | 'ADOPTED' | 'CANCELLED';
+export type AdoptionStatus =
+  | 'UP_FOR_ADOPTION'
+  | 'IN_PROGRESS'
+  | 'ADOPTED'
+  | 'CANCELED';
 export type Specie = 'DOG' | 'CAT';
 export type PetSex = 'MALE' | 'FEMALE';
-export type CastrationStatus = 'CASTRATED' | 'FACILITATED_CASTRATION' | 'GUARANTEED_CASTRATION' | 'NOT_CASTRATED';
+export type CastrationStatus = 'CASTRATED' | 'ACCESSIBLE' | 'GUARANTEED' | 'NONE';
 export type TargetSpecie = 'DOG' | 'CAT' | 'BOTH';
 
 export interface AddressDTO {
@@ -59,15 +63,15 @@ export interface VaccineResponse {
 
 export interface PetVaccineRequest {
   vaccineId: number;
-  applicationDate: string;
-  nextDoseDate?: string;
+  appliedAt: string;
+  nextDoseAt?: string;
 }
 
 export interface PetVaccineResponse {
   id: number;
   vaccineName: string;
-  applicationDate: string;
-  nextDoseDate?: string;
+  appliedAt: string;
+  nextDoseAt?: string;
 }
 
 export interface PetRequest {
