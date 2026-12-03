@@ -120,8 +120,6 @@ Para rodar com PostgreSQL local ou em produção, é necessário definir as vari
 
 ## Situações que podem impactar a aplicação
 
-> *Seção em construção.*
-
 ### 1. Aceite simultâneo de interessados na mesma adoção
 - **Situação:** o publisher dispara duas requisições de aceite ao mesmo tempo (clique duplo ou dois dispositivos) para interessados diferentes da mesma adoção. Da mesma forma, um usuário clica duas vezes em "manifestar interesse".
 - **Problema:** `AdoptionService.acceptInterest()` carrega a `Adoption`, valida `verifyAdoptionStatusIsUp()` e só depois chama `Adoption.startProgress()`. Entre a validação e o commit, a segunda requisição também lê `UP_FOR_ADOPTION` e passa na verificação, e a última gravação vence. `requestAdoption()` tem a mesma falha: consulta `existsByAdoptionIdAndAdopterIdAndStatus` e só depois grava.
