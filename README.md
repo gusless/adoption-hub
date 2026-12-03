@@ -1,6 +1,16 @@
 # Pet Adoption API
 
-API RESTful desenvolvida em Java e Spring Boot 4 para gerenciamento de adoção responsável de animais, conectando tutores individuais e abrigos a potenciais adotantes.
+API RESTful desenvolvida em Java e Spring Boot 4 para gerenciamento de adoção responsável de animais, conectando tutores individuais e abrigos a potenciais adotantes. 
+
+[Link para o repositório do GitHub deste projeto](https://github.com/gusless/adoption-hub)
+
+---
+
+## Colaboradores
+
+* Augusto César da Silva Carvalho | 20250058768
+* Marcos Paulo Santos Bento da Silva | 20250060659
+* Maria Eduarda dos Santos Carvalhos | 20250033141
 
 ---
 
