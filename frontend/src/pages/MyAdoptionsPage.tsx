@@ -4,7 +4,7 @@ import Navbar from '../components/NavBar';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../services/api';
 
-type TabStatus = 'FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED' | 'CANCELLED';
+type TabStatus = 'UP_FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED' | 'CANCELED';
 
 interface InterestItem {
   id: number;
@@ -87,7 +87,7 @@ export default function MyAdoptionsPage() {
 
   const [adoptions, setAdoptions] = useState<MyAdoptionItem[]>([]);
   const [interestsCountMap, setInterestsCountMap] = useState<Record<number, number>>({});
-  const [activeTab, setActiveTab] = useState<TabStatus>('FOR_ADOPTION');
+  const [activeTab, setActiveTab] = useState<TabStatus>('UP_FOR_ADOPTION');
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -127,8 +127,8 @@ export default function MyAdoptionsPage() {
 
       setAdoptions(mine);
 
-      // Carrega contagem de interessados pendentes dos anúncios "FOR_ADOPTION"
-      const openOnes = mine.filter((a) => a.status === 'FOR_ADOPTION');
+      // Carrega contagem de interessados pendentes dos anúncios "UP_FOR_ADOPTION"
+      const openOnes = mine.filter((a) => a.status === 'UP_FOR_ADOPTION');
       const countEntries = await Promise.all(
         openOnes.map(async (ad) => {
           try {
@@ -155,10 +155,10 @@ export default function MyAdoptionsPage() {
 
   const counts = useMemo(() => {
     return {
-      FOR_ADOPTION: adoptions.filter((a) => a.status === 'FOR_ADOPTION').length,
+      UP_FOR_ADOPTION: adoptions.filter((a) => a.status === 'UP_FOR_ADOPTION').length,
       IN_PROGRESS: adoptions.filter((a) => a.status === 'IN_PROGRESS').length,
       ADOPTED: adoptions.filter((a) => a.status === 'ADOPTED').length,
-      CANCELLED: adoptions.filter((a) => a.status === 'CANCELLED').length,
+      CANCELLED: adoptions.filter((a) => a.status === 'CANCELED').length,
     };
   }, [adoptions]);
 
@@ -310,17 +310,17 @@ export default function MyAdoptionsPage() {
           <button
             role="tab"
             type="button"
-            aria-selected={activeTab === 'FOR_ADOPTION'}
-            onClick={() => setActiveTab('FOR_ADOPTION')}
+            aria-selected={activeTab === 'UP_FOR_ADOPTION'}
+            onClick={() => setActiveTab('UP_FOR_ADOPTION')}
             className={`inline-flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              activeTab === 'FOR_ADOPTION'
+              activeTab === 'UP_FOR_ADOPTION'
                 ? 'border-terracotta-orange text-light-on-surface'
                 : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
             }`}
           >
             <span>Para adoção</span>
             <span className="px-2 py-0.5 rounded-full bg-status-available-bg text-status-available-text text-[11px] font-bold tabular-nums">
-              {counts.FOR_ADOPTION}
+              {counts.UP_FOR_ADOPTION}
             </span>
           </button>
 
@@ -361,10 +361,10 @@ export default function MyAdoptionsPage() {
           <button
             role="tab"
             type="button"
-            aria-selected={activeTab === 'CANCELLED'}
-            onClick={() => setActiveTab('CANCELLED')}
+            aria-selected={activeTab === 'CANCELED'}
+            onClick={() => setActiveTab('CANCELED')}
             className={`inline-flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              activeTab === 'CANCELLED'
+              activeTab === 'CANCELED'
                 ? 'border-terracotta-orange text-light-on-surface'
                 : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
             }`}
@@ -392,7 +392,7 @@ export default function MyAdoptionsPage() {
             <p className="text-sm text-light-on-surface-variant max-w-md">
               Você ainda não possui anúncios com este status. Que tal cadastrar um pet agora?
             </p>
-            {activeTab === 'FOR_ADOPTION' && (
+            {activeTab === 'UP_FOR_ADOPTION' && (
               <Link
                 to="/adoptions/new"
                 className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-terracotta-orange hover:bg-terracotta-hover text-on-terracotta text-sm font-semibold"
@@ -418,14 +418,14 @@ export default function MyAdoptionsPage() {
                         src={getCoverImage(item)}
                         alt={item.title}
                         className={`w-28 h-24 sm:w-32 sm:h-24 rounded-lg object-cover border border-subtle-border bg-light-surface-container-low ${
-                          item.status === 'CANCELLED' ? 'opacity-75' : ''
+                          item.status === 'CANCELED' ? 'opacity-75' : ''
                         }`}
                       />
                     </Link>
 
                     <div className="flex flex-col gap-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        {item.status === 'FOR_ADOPTION' && (
+                        {item.status === 'UP_FOR_ADOPTION' && (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-available-bg text-status-available-text text-[11px] font-semibold">
                             <span className="w-1.5 h-1.5 rounded-full bg-status-available" />
                             Para adoção
@@ -443,7 +443,7 @@ export default function MyAdoptionsPage() {
                             Adotado
                           </span>
                         )}
-                        {item.status === 'CANCELLED' && (
+                        {item.status === 'CANCELED' && (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-cancelled-bg text-status-cancelled-text text-[11px] font-semibold">
                             <span className="w-1.5 h-1.5 rounded-full bg-status-cancelled" />
                             Cancelado
@@ -453,7 +453,7 @@ export default function MyAdoptionsPage() {
                         <span className="text-xs text-light-outline tabular-nums">
                           {item.status === 'ADOPTED'
                             ? `Adoção concluída em ${formatDate(item.updatedAt || item.createdAt)}`
-                            : item.status === 'CANCELLED'
+                            : item.status === 'CANCELED'
                             ? `Cancelado em ${formatDate(item.updatedAt || item.createdAt)}`
                             : `Postado em ${formatDate(item.createdAt)}`}
                         </span>
@@ -476,7 +476,7 @@ export default function MyAdoptionsPage() {
                   </div>
 
                   {/* Ações específicas por status */}
-                  {item.status === 'FOR_ADOPTION' && (
+                  {item.status === 'UP_FOR_ADOPTION' && (
                     <div className="flex flex-wrap items-center gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-subtle-border">
                       <button
                         type="button"

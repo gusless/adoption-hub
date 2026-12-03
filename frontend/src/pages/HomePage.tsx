@@ -50,15 +50,15 @@ const CASTRATION_LABEL: Record<CastrationStatus, { label: string; style: string 
     label: 'Castrado',
     style: 'bg-shelter-indigo-tint text-shelter-indigo',
   },
-  GUARANTEED_CASTRATION: {
+  GUARANTEED: {
     label: 'Castração garantida',
     style: 'bg-terracotta-tint text-on-terracotta',
   },
-  FACILITATED_CASTRATION: {
+  ACCESSIBLE: {
     label: 'Castração facilitada',
     style: 'bg-shelter-indigo-tint text-shelter-indigo',
   },
-  NOT_CASTRATED: {
+  NONE: {
     label: 'Não castrado',
     style: 'bg-canvas-bg text-light-on-surface-variant',
   },

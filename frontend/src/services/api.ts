@@ -21,6 +21,8 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('@AdoptionHub:token');
+  console.log('Requisição:', config.url);
+  console.log('Token encontrado:', !!token);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -47,7 +49,7 @@ export const adoptionService = {
   acceptAdopter: (adoptionId: number, adopterId: number) =>
     api.patch(`/adoptions/${adoptionId}/interests/${adopterId}/accept`),
   complete: (id: number) => api.patch(`/adoptions/${id}/complete`),
-  adopterCancel: (id: number) => api.patch(`/adoptions/${id}/adopter-cancel`),
+  adopterCancel: (id: number) => api.patch(`/adoptions/${id}/interests/cancel`),
 };
 
 export const petService = {

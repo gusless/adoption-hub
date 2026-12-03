@@ -3,12 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import Navbar from '../components/NavBar';
 import { api } from '../services/api';
 
-type ShelterTab = 'FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED';
+type ShelterTab = 'UP_FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED';
 
 interface ShelterAdoptionItem {
   id: number;
   title: string;
-  status: 'FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED' | 'CANCELLED';
+  status: 'UP_FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED' | 'CANCELLED';
   createdAt?: string;
   updatedAt?: string;
   publisher?: {
@@ -102,7 +102,7 @@ export default function ShelterProfilePage() {
 
   const [adoptions, setAdoptions] = useState<ShelterAdoptionItem[]>([]);
   const [shelterExtra, setShelterExtra] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<ShelterTab>('FOR_ADOPTION');
+  const [activeTab, setActiveTab] = useState<ShelterTab>('UP_FOR_ADOPTION');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -174,7 +174,7 @@ export default function ShelterProfilePage() {
   }, [adoptions, shelterExtra, id]);
 
   const counts = useMemo(() => {
-    const availableAds = adoptions.filter((a) => a.status === 'FOR_ADOPTION');
+    const availableAds = adoptions.filter((a) => a.status === 'UP_FOR_ADOPTION');
     const availablePetsCount = availableAds.reduce(
       (sum, ad) => sum + (ad.pets?.length || 1),
       0
@@ -322,10 +322,10 @@ export default function ShelterProfilePage() {
                 <button
                   role="tab"
                   type="button"
-                  aria-selected={activeTab === 'FOR_ADOPTION'}
-                  onClick={() => setActiveTab('FOR_ADOPTION')}
+                  aria-selected={activeTab === 'UP_FOR_ADOPTION'}
+                  onClick={() => setActiveTab('UP_FOR_ADOPTION')}
                   className={`inline-flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    activeTab === 'FOR_ADOPTION'
+                    activeTab === 'UP_FOR_ADOPTION'
                       ? 'border-terracotta-orange text-light-on-surface'
                       : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
                   }`}
@@ -412,7 +412,7 @@ export default function ShelterProfilePage() {
                             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"
                           />
 
-                          {item.status === 'FOR_ADOPTION' && (
+                          {item.status === 'UP_FOR_ADOPTION' && (
                             <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-available-bg text-status-available-text text-[11px] font-semibold shadow-sm">
                               <span className="w-1.5 h-1.5 rounded-full bg-status-available" />
                               Para adoção
