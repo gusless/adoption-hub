@@ -187,6 +187,16 @@ public class AdoptionController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/me/adoption-requests")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<List<MyAdoptionRequestResponse>> findMyAdoptionRequests(
+            @AuthenticationPrincipal User user
+    ) {
+        return ResponseEntity.ok(
+                adoptionService.findMyAdoptionRequests(user)
+        );
+    }
+
     @PatchMapping("/{id}/complete")
     public ResponseEntity<AdoptionResponse> complete(
             @PathVariable Long id,
