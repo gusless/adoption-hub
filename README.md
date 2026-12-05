@@ -195,24 +195,29 @@ npm -v
 - **Problema:** `AdoptionService.acceptInterest()` carrega a `Adoption`, valida `verifyAdoptionStatusIsUp()` e só depois chama `Adoption.startProgress()`. Entre a validação e o commit, a segunda requisição também lê `UP_FOR_ADOPTION` e passa na verificação, e a última gravação vence. `requestAdoption()` tem a mesma falha: consulta `existsByAdoptionIdAndAdopterIdAndStatus` e só depois grava.
 - **Impacto:** dois `AdoptionInterest` ficam `ACCEPTED`, o `adopter` da adoção é sobrescrito pelo segundo, o histórico (`StatusChange`) registra duas transições para `IN_PROGRESS` e o usuário pode ter dois interesses `PENDING` na mesma adoção.
 - **Mitigação:** `@Version` em `Adoption` (lock otimista): a segunda gravação falha. 
+- **Classes:** `Adoption`, `AdoptionService`, `AdoptionInterest`, `GlobalExceptionHandler`.
 
 ### 2. Mudança de estado indevida da adoção
 - **Situação:** um novo endpoint, ou uma manutenção no código, altera o status de uma adoção já concluída ou cancelada.
 - **Problema:** `Adoption.changeStatus()` era público e aceitava qualquer `AdoptionStatus`. As regras de transição ficavam fora da entidade, nos métodos `verifyAdoptionStatus...` do `AdoptionService`, e só protegiam os caminhos que lembraram de chamá-los (`AdoptionService.cancel()`, por exemplo, usava `changeStatus(CANCELED)` direto). Nada impedia `ADOPTED` → `UP_FOR_ADOPTION`.
 - **Impacto:** adoção concluída reaberta, pets com `adopted = true` dentro de uma adoção disponível, interesses aceitos sem adoção correspondente e histórico (`StatusChange`) incoerente.
 - **Mitigação:** as transições permitidas ficam em `AdoptionStatus.canTransitionTo()`, e `Adoption.changeStatus()` passou a ser privado e a validar a origem.
+- **Classes:** `Adoption`, `AdoptionStatus`, `AdoptionService`, `InvalidAdoptionStateException`.
 
 ### 3. Controle de acesso e permissões de usuários
 - **Situação:** A API possui diferentes tipos de usuários, cada um com permissões específicas para acessar funcionalidades e realizar operações. 
 - **Problema:** Sem uma validação adequada de permissões, um usuário poderia tentar acessar recursos de outro usuário ou executar ações que não deveria, como editar ou excluir adoções de terceiros ou acessar funcionalidades exclusivas de administradores. 
 - **Impacto:** Isso poderia causar acesso indevido a informações privadas, alterações não autorizadas e comprometimento da segurança da aplicação. 
 - **Mitigação:** Foi implementado um controle de autenticação e autorização utilizando Spring Security. O sistema verifica se o usuário está autenticado e se possui a permissão necessária para cada operação. As permissões são separadas de acordo com o tipo de usuário, como administrador e usuário comum. 
+- **Classes:** `SecurityConfig`, `JwtAuthenticationFilter`, `JwtService`, `CustomUserDetailsService`, `AuthController`, `AuthService`, `LoginRequest`, `RegisterUserRequest`,  `RegisterShelterRequest`, `AuthResponse`
 
 ### 4. Listagem pública sob alto volume de leitura
 - **Situação:** `GET /adoptions` é público (`permitAll`) e passa a receber muitos acessos.
 - **Problema:** A listagem faz várias consultas ao banco para cada adoção, buscando informações como publicador, pets, fotos, vacinações e endereço. Isso gera muitas consultas desnecessárias (problema N+1). 
 - **Impacto:** O excesso de consultas sobrecarrega o banco de dados, aumentando o tempo de resposta e podendo prejudicar outras rotas da API. 
-- **Mitigação:** Configurar o hibernate.default_batch_fetch_size=50 para reduzir a quantidade de consultas ao banco. Também definir um limite de 50 itens por página. 
+- **Mitigação:** Configurar o hibernate.default_batch_fetch_size=50 para reduzir a quantidade de consultas ao banco. Também definir um limite de 50 itens por página.
+- **Classes:** `AdoptionController`, `AdoptionService`, `AdoptionSpecification`, `AdoptionResponse`, `PetResponse`.
+
 
 ### 5. Abrigo falso coletando dados de contato
 - **Situação:** alguém se cadastra em `POST /auth/register/shelter` com um CNPJ válido de terceiros, publica adoções atrativas e passa a receber o contato de quem demonstra interesse.
@@ -221,6 +226,7 @@ npm -v
 - **Mitigação:**
   - `@CNPJ` e unicidade do CNPJ no cadastro, `@PreAuthorize("hasRole('ADMIN')")` já usado em `VaccineController` como modelo de rota administrativa.
   - *Mitigação possível (a aplicar depois):* campo `verified` em `Shelter` (padrão `false`, migration nova) e `canPublish()` exigindo verificação, com 403 em `AdoptionService.create()` para quem ainda não foi aprovado; aprovação manual por administrador e liberar o contato entre as partes só após o aceite, em `GET /adoptions/{id}/contact`, acessível apenas ao dono da adoção e ao adotante aceito; canal de denúncia e desativação de contas suspeitas.
+- **Classes:** `Shelter`, `Publisher`, `AuthService`, `AuthController`, `AdoptionService`, `PublisherSummaryResponse`, `InterestResponse`.
 ## Estrutura de Migrations (Flyway)
 
 ```text
