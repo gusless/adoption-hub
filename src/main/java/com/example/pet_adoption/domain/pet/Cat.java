@@ -65,6 +65,13 @@ public class Cat extends Pet{
     }
 
     @Override
+    public List<String> getSpecieTraitsWithDisplayName(){
+        return this.catTraits.stream()
+              .map(CatTraits::getDisplayName)
+              .toList();
+    }
+
+    @Override
     public TargetSpecie getTargetSpecies() {
         return TargetSpecie.CAT;
     }

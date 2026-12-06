@@ -18,8 +18,8 @@ public record DogResponse(
         DogBreed breed, //dog
         PetGenre genre,
         Castration castration,
-        Set<GeneralTraits> generalTraits,
-        Set<DogTraits> dogTraits, //dog
+        List<String> generalTraits,
+        List<String> dogTraits, //dog
         List<PetVaccineResponse> vaccinations,
         List<String> photoUrls
 ) implements PetResponse {
@@ -34,8 +34,8 @@ public record DogResponse(
                 dog.getBreed(), //dog
                 dog.getGenre(),
                 dog.getCastration(),
-                dog.getGeneralTraits(),
-                dog.getDogTraits(), //dog
+                dog.getGeneralTraitsWithDisplayName(),
+                dog.getSpecieTraitsWithDisplayName(), //dog
                 dog.getVaccination()
                         .stream()
                         .map(PetVaccineResponse::new)
