@@ -115,8 +115,8 @@ export default function HomePage() {
 
       const response = await adoptionService.list(params);
       setAdoptions(response.data.content);
-      setTotalPages(response.data.totalPages);
-      setTotalElements(response.data.totalElements);
+      setTotalPages(response.data.page.totalPages);
+      setTotalElements(response.data.page.totalElements);
     } catch {
       setErrorMsg('Não foi possível carregar os anúncios. Verifique se o servidor está online.');
     } finally {

@@ -10,7 +10,7 @@ API RESTful desenvolvida em Java e Spring Boot 4 para gerenciamento de adoção 
 
 * Augusto César da Silva Carvalho | 20250058768
 * Marcos Paulo Santos Bento da Silva | 20250060659
-* Maria Eduarda dos Santos Carvalhos | 20250033141
+* Maria Rita Lopes Silva | 20250033544
 
 ---
 
