@@ -34,7 +34,7 @@ public sealed interface PetResponse permits CatResponse, DogResponse {
     boolean estimatedBirth();
     PetGenre genre();
     Castration castration();
-    Set<GeneralTraits> generalTraits();
+    List<String> generalTraits();
     List<PetVaccineResponse> vaccinations();
     List<String> photoUrls();
 
