@@ -91,16 +91,17 @@ export interface PetRequest {
 
 export interface PetResponse {
   id: number;
-  specie: Specie;
+  petType: Specie;
   name: string;
+  description?: string;
   weight: number;
-  birthDate: string;
-  estimatedBirthDate: boolean;
-  sex: PetSex;
-  castrationStatus: CastrationStatus;
+  birth: string;
+  estimatedBirth: boolean;
+  genre: PetSex;
+  castration: CastrationStatus;
   breed: string;
-  generalCharacteristics: string[];
-  specificCharacteristics: string[];
+  generalTraits: string[];
+  specificTraits?: string[];
   photoUrls: string[];
   vaccinations: PetVaccineResponse[];
 }

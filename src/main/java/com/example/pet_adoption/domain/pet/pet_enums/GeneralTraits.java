@@ -95,24 +95,16 @@ public enum GeneralTraits {
     // COMPORTAMENTO DOMÉSTICO
     HOUSE_TRAINED("Treinado para fazer necessidades no local adequado"),
     POTTY_TRAINED("Treinado para fazer necessidades"),
-    LITTER_TRAINED("Acostumado à caixa de areia"),
     HOUSE_ADAPTED("Adaptado ao ambiente doméstico"),
     APARTMENT_FRIENDLY("Adequado para apartamentos"),
     QUIET_INDOORS("Tranquilo dentro de casa"),
     DESTRUCTIVE("Destrutivo"),
     NON_DESTRUCTIVE("Não costuma destruir objetos"),
-    BARKS_FREQUENTLY("Late frequentemente"),
-    RARELY_BARKS("Late raramente"),
     VOCAL("Vocaliza bastante"),
     QUIET_VOCALIZATION("Pouco vocal"),
-    HOWLS("Uiva"),
-    MEOWS_FREQUENTLY("Mia frequentemente"),
-    SCRATCHES_FURNITURE("Arranha móveis"),
-    DIGGING_BEHAVIOR("Tem hábito de cavar"),
     ESCAPE_ARTIST("Tem facilidade para escapar"),
     HOME_PROTECTIVE("Protege o ambiente doméstico"),
     CRATE_TRAINED("Acostumado à caixa de transporte"),
-    LEASH_TRAINED("Acostumado à guia"),
     CAR_FRIENDLY("Adapta-se a viagens de carro"),
     TRAVEL_FRIENDLY("Adapta-se a viagens"),
     ROUTINE_ORIENTED("Gosta de rotina"),
@@ -144,21 +136,13 @@ public enum GeneralTraits {
     // INSTINTOS E HABILIDADES
     HUNTING_INSTINCT("Instinto de caça"),
     STRONG_HUNTING_INSTINCT("Forte instinto de caça"),
-    RETRIEVING_INSTINCT("Instinto de buscar objetos"),
-    TRACKING_INSTINCT("Instinto de rastreamento"),
-    SCENT_DRIVEN("Guiado pelo olfato"),
     STRONG_SENSE_OF_SMELL("Olfato apurado"),
     STRONG_SENSE_OF_HEARING("Audição apurada"),
     STRONG_SENSE_OF_SIGHT("Visão apurada"),
-    DIGGING_INSTINCT("Instinto de cavar"),
-    CLIMBING_ABILITY("Habilidade para escalar"),
     JUMPING_ABILITY("Habilidade para saltar"),
-    SWIMMING_ABILITY("Habilidade para nadar"),
-    NATURAL_SWIMMER("Nadador natural"),
     HIGH_PREY_DRIVE("Forte impulso de perseguir presas"),
     LOW_PREY_DRIVE("Baixo impulso de perseguir presas"),
     TERRITORY_MARKING("Marca território"),
-    PATROLLING_BEHAVIOR("Comportamento de patrulhamento"),
 
     // CARACTERÍSTICAS FÍSICAS
     SMALL_SIZE("Pequeno porte"),
@@ -209,6 +193,7 @@ public enum GeneralTraits {
     MULTICOLORED_COAT("Pelagem multicolorida"),
 
     // CUIDADOS E MANUTENÇÃO
+    NEEDS_DAILY_WALKS("Precisa de passeios diários"),
     LOW_GROOMING_NEEDS("Baixa necessidade de cuidados com a pelagem"),
     MODERATE_GROOMING_NEEDS("Necessidade moderada de cuidados com a pelagem"),
     HIGH_GROOMING_NEEDS("Alta necessidade de cuidados com a pelagem"),
@@ -256,8 +241,6 @@ public enum GeneralTraits {
     // NECESSIDADES E ESTILO DE VIDA
     NEEDS_LARGE_SPACE("Necessita de espaço amplo"),
     SUITABLE_FOR_SMALL_SPACES("Adapta-se a espaços pequenos"),
-    NEEDS_DAILY_WALKS("Necessita passeios diários"),
-    NEEDS_LONG_WALKS("Necessita passeios longos"),
     NEEDS_FREQUENT_PLAY("Necessita brincadeiras frequentes"),
     NEEDS_COMPANIONSHIP("Necessita companhia frequente"),
     CAN_STAY_ALONE("Tolera ficar sozinho"),
@@ -274,7 +257,7 @@ public enum GeneralTraits {
 
     private final String displayName;
 
-    GeneralTraits(String displayName){
+    GeneralTraits(String displayName) {
         this.displayName = displayName;
     }
 

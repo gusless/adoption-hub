@@ -32,6 +32,7 @@ export default function Navbar({
   const isMyRequests = location.pathname === '/my-adoption-requests';
   const isAdminVaccines = location.pathname === '/admin/vaccines';
   const isAdmin = user?.role === 'ROLE_ADMIN';
+  const isShelter = Boolean(user?.role?.toUpperCase().includes('SHELTER'));
 
   return (
     <header className="sticky top-0 z-40 bg-card-surface border-b border-subtle-border shadow-sm">
@@ -108,17 +109,19 @@ export default function Navbar({
                 </Link>
               )}
 
-              <Link
-                to="/my-adoption-requests"
-                aria-current={isMyRequests ? 'page' : undefined}
-                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                  isMyRequests
-                    ? 'bg-shelter-indigo-tint text-shelter-indigo'
-                    : 'text-light-on-surface-variant hover:text-shelter-indigo hover:bg-canvas-bg'
-                }`}
-              >
-                Meus Interesses
-              </Link>
+              {!isShelter && (
+                  <Link
+                      to="/my-adoption-requests"
+                      aria-current={isMyRequests ? 'page' : undefined}
+                      className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                          isMyRequests
+                              ? 'bg-shelter-indigo-tint text-shelter-indigo'
+                              : 'text-light-on-surface-variant hover:text-shelter-indigo hover:bg-canvas-bg'
+                      }`}
+                  >
+                    Meus Interesses
+                  </Link>
+              )}
 
               <Link
                 to="/my-adoptions"
@@ -174,16 +177,18 @@ export default function Navbar({
       {/* Atalhos rápidos no mobile quando autenticado */}
       {isAuthenticated && (
         <div className="sm:hidden px-4 py-2 border-t border-subtle-border bg-canvas-bg flex items-center gap-2 overflow-x-auto">
-          <Link
-            to="/my-adoption-requests"
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
-              isMyRequests
-                ? 'bg-shelter-indigo-tint text-shelter-indigo'
-                : 'bg-card-surface border border-subtle-border text-light-on-surface-variant'
-            }`}
-          >
-            Meus Interesses
-          </Link>
+          {!isShelter && (
+              <Link
+                  to="/my-adoption-requests"
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+                      isMyRequests
+                          ? 'bg-shelter-indigo-tint text-shelter-indigo'
+                          : 'bg-card-surface border border-subtle-border text-light-on-surface-variant'
+                  }`}
+              >
+                Meus Interesses
+              </Link>
+          )}
           <Link
             to="/my-adoptions"
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${

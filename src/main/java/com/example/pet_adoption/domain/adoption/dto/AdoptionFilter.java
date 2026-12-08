@@ -13,7 +13,6 @@ public record AdoptionFilter(
         Specie specie,
         List<LifeStage> stage,
         PetGenre genre,
-        CatBreed catBreed,
-        DogBreed dogBreed
+        String breed
 ) {
 }

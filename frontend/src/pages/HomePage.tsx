@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/NavBar';
 import { adoptionService } from '../services/api';
@@ -75,17 +76,10 @@ function formatRelativeDate(isoDate?: string): string {
   return `Há ${diffDays} dias`;
 }
 
-function normalizeEnumKey(input: string): string {
-  return input
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
-}
-
 export default function HomePage() {
+  const { user } = useAuth();
+  const isShelter = Boolean(user?.role?.toUpperCase().includes('SHELTER'));
+
   const [adoptions, setAdoptions] = useState<AdoptionResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -103,7 +97,7 @@ export default function HomePage() {
   const [city, setCity] = useState('');
   const [specie, setSpecie] = useState<Specie | ''>('');
   const [lifeStages, setLifeStages] = useState<string[]>([]);
-  const [genders, setGenders] = useState<string[]>([]);
+  const [genre, setGenre] = useState<'MALE' | 'FEMALE' | ''>('');
   const [breed, setBreed] = useState('');
 
   const fetchAdoptions = async (targetPage = page, overrideClear = false) => {
@@ -128,18 +122,13 @@ export default function HomePage() {
         }
 
         // Backend AdoptionFilter espera "genre" (PetGenre)
-        if (genders.length === 1) {
-          params.genre = genders[0];
+        if (genre) {
+          params.genre = genre;
         }
 
-        // Backend AdoptionFilter espera "dogBreed" ou "catBreed" (enum)
+        // Backend AdoptionFilter espera "breed" (String em português ou nome do enum)
         if (breed.trim()) {
-          const enumBreed = normalizeEnumKey(breed);
-          if (specie === 'CAT') {
-            params.catBreed = enumBreed;
-          } else {
-            params.dogBreed = enumBreed;
-          }
+          params.breed = breed.trim();
         }
       }
 
@@ -176,7 +165,7 @@ export default function HomePage() {
     setCity('');
     setSpecie('');
     setLifeStages([]);
-    setGenders([]);
+    setGenre('');
     setBreed('');
     setPage(0);
     fetchAdoptions(0, true);
@@ -336,7 +325,7 @@ export default function HomePage() {
                   Fase da Vida
                 </legend>
                 {[
-                  { value: 'PUPPY', label: 'Filhote (0-1 ano)' },
+                  { value: 'BABY', label: 'Filhote (0-1 ano)' },
                   { value: 'YOUNG_ADULT', label: 'Adulto jovem (1-6 anos)' },
                   { value: 'MATURE_ADULT', label: 'Adulto maduro (6-10 anos)' },
                   { value: 'SENIOR', label: 'Idoso (10+ anos)' },
@@ -360,20 +349,32 @@ export default function HomePage() {
                 <legend className="text-xs font-semibold text-light-on-surface mb-1">
                   Sexo do Pet
                 </legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { value: 'MALE', label: 'Macho' },
-                    { value: 'FEMALE', label: 'Fêmea' },
-                  ].map((g) => (
-                    <label key={g.value} className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={genders.includes(g.value)}
-                        onChange={() => toggleCheckbox(genders, g.value, setGenders)}
-                        className="rounded text-terracotta-orange focus:ring-terracotta-orange border-subtle-border"
-                      />
-                      <span className="text-sm text-light-on-surface-variant">{g.label}</span>
-                    </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                      [
+                        { value: '', label: 'Todos' },
+                        { value: 'MALE', label: 'Macho' },
+                        { value: 'FEMALE', label: 'Fêmea' },
+                      ] as const
+                  ).map((g) => (
+                      <label key={g.label} className="cursor-pointer">
+                        <input
+                            type="radio"
+                            name="genre"
+                            checked={genre === g.value}
+                            onChange={() => setGenre(g.value)}
+                            className="sr-only"
+                        />
+                        <span
+                            className={`block text-center py-1.5 px-2 rounded-lg border text-xs font-semibold transition-colors ${
+                                genre === g.value
+                                    ? 'border-terracotta-orange bg-terracotta-tint text-on-terracotta'
+                                    : 'border-subtle-border text-light-on-surface-variant'
+                            }`}
+                        >
+                        {g.label}
+                      </span>
+                      </label>
                   ))}
                 </div>
               </fieldset>
@@ -386,11 +387,11 @@ export default function HomePage() {
                   Raça {specie ? `(${specie === 'CAT' ? 'Gato' : 'Cachorro'})` : ''}
                 </span>
                 <input
-                  type="text"
-                  value={breed}
-                  onChange={(e) => setBreed(e.target.value)}
-                  placeholder="Ex: SRD, SIAMES, GOLDEN_RETRIEVER..."
-                  className="w-full rounded-lg border border-subtle-border bg-card-surface px-3 py-2 text-sm text-light-on-surface focus:border-shelter-indigo focus:outline-none"
+                    type="text"
+                    value={breed}
+                    onChange={(e) => setBreed(e.target.value)}
+                    placeholder="Ex: SRD, Siamês, Pastor Alemão..."
+                    className="w-full rounded-lg border border-subtle-border bg-card-surface px-3 py-2 text-sm text-light-on-surface focus:border-shelter-indigo focus:outline-none"
                 />
               </label>
 
@@ -428,13 +429,15 @@ export default function HomePage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  to="/my-adoption-requests"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-subtle-border bg-card-surface hover:bg-light-surface-container-low text-light-on-surface text-sm font-semibold transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[20px]">favorite</span>
-                  Meus Interesses
-                </Link>
+                {!isShelter && (
+                    <Link
+                        to="/my-adoption-requests"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-subtle-border bg-card-surface hover:bg-light-surface-container-low text-light-on-surface text-sm font-semibold transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">favorite</span>
+                      Meus Interesses
+                    </Link>
+                )}
 
                 <div className="flex items-center gap-2">
                   <label
@@ -503,7 +506,7 @@ export default function HomePage() {
                     'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80';
                   const statusStyle = STATUS_BADGE[adoption.status] || STATUS_BADGE.UP_FOR_ADOPTION;
                   const castrationInfo = mainPet
-                    ? CASTRATION_LABEL[mainPet.castrationStatus]
+                    ? CASTRATION_LABEL[mainPet.castration]
                     : null;
 
                   return (
@@ -542,10 +545,10 @@ export default function HomePage() {
                           {mainPet && (
                             <div className="flex flex-wrap gap-1.5">
                               <span className="px-2.5 py-0.5 rounded-full bg-canvas-bg text-light-on-surface-variant text-[11px] font-semibold">
-                                {mainPet.specie === 'DOG' ? 'Cachorro' : 'Gato'}
+                                {mainPet.petType === 'DOG' ? 'Cachorro' : 'Gato'}
                               </span>
                               <span className="px-2.5 py-0.5 rounded-full bg-canvas-bg text-light-on-surface-variant text-[11px] font-semibold">
-                                {mainPet.sex === 'MALE' ? 'Macho' : 'Fêmea'}
+                                {mainPet.genre === 'MALE' ? 'Macho' : 'Fêmea'}
                               </span>
                               {castrationInfo && (
                                 <span

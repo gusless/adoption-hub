@@ -1,6 +1,5 @@
 package com.example.pet_adoption.service;
 
-import aj.org.objectweb.asm.commons.InstructionAdapter;
 import com.example.pet_adoption.domain.address.State;
 import com.example.pet_adoption.domain.adoption.Adoption;
 import com.example.pet_adoption.domain.adoption.AdoptionPet;
@@ -14,47 +13,49 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.text.Normalizer;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
 public final class AdoptionSpecification {
 
-    private AdoptionSpecification(){}
+    private AdoptionSpecification() {}
 
     public static Specification<Adoption> withFilter(AdoptionFilter filter) {
         return Specification
-                .where(hasStatus(filter.status()))
-                .and(hasState(filter.state()))
-                .and(hasCity(filter.city()))
-                .and(hasSpecies(filter.specie()))
-                .and(hasStage(filter.stage()))
-                .and(hasGenre(filter.genre()))
-                .and(hasCatBreed(filter.catBreed()))
-                .and(hasDogBreed(filter.dogBreed()));
+              .where(hasStatus(filter.status()))
+              .and(hasState(filter.state()))
+              .and(hasCity(filter.city()))
+              .and(hasSpecies(filter.specie()))
+              .and(hasStage(filter.stage()))
+              .and(hasGenre(filter.genre()))
+              .and(hasBreed(filter.breed()));
     }
 
     public static Specification<Adoption> hasStatus(AdoptionStatus status) {
         return (root, query, cb) ->
-            status == null ? null : cb.equal(root.get("status"), status);
+              status == null ? null : cb.equal(root.get("status"), status);
     }
 
     public static Specification<Adoption> hasState(State state) {
         return (root, query, cb) ->
-            state == null ? null : cb.equal(root.get("address").get("state"), state);
+              state == null ? null : cb.equal(root.get("address").get("state"), state);
     }
 
     public static Specification<Adoption> hasCity(String city) {
         return (root, query, cb) -> {
             if (city == null || city.isBlank()) return null;
             return cb.like(
-                cb.lower(root.get("address").get("city")),
-                "%" + city.trim().toLowerCase() + "%"
+                  cb.lower(root.get("address").get("city")),
+                  "%" + city.trim().toLowerCase() + "%"
             );
         };
     }
 
-    public static Specification<Adoption> hasSpecies(Specie specie){
+    public static Specification<Adoption> hasSpecies(Specie specie) {
         return (root, query, cb) -> {
             if (specie == null) return null;
             query.distinct(true);
@@ -101,7 +102,7 @@ public final class AdoptionSpecification {
         };
     }
 
-    public static Specification<Adoption> hasGenre(PetGenre genre){
+    public static Specification<Adoption> hasGenre(PetGenre genre) {
         return (root, query, cb) -> {
             if (genre == null) return null;
             query.distinct(true);
@@ -112,30 +113,54 @@ public final class AdoptionSpecification {
         };
     }
 
-    public static Specification<Adoption> hasCatBreed(CatBreed breed){
+    public static Specification<Adoption> hasBreed(String breedSearch) {
         return (root, query, cb) -> {
-            if (breed == null) return null;
-            query.distinct(true);
+            if (breedSearch == null || breedSearch.isBlank()) return null;
 
+            String normalized = normalizeText(breedSearch);
+
+            List<DogBreed> matchingDogs = Arrays.stream(DogBreed.values())
+                  .filter(b -> normalizeText(b.getDisplayName()).contains(normalized)
+                        || normalizeText(b.name()).contains(normalized))
+                  .toList();
+
+            List<CatBreed> matchingCats = Arrays.stream(CatBreed.values())
+                  .filter(b -> normalizeText(b.getDisplayName()).contains(normalized)
+                        || normalizeText(b.name()).contains(normalized))
+                  .toList();
+
+            if (matchingDogs.isEmpty() && matchingCats.isEmpty()) {
+                return cb.disjunction();
+            }
+
+            query.distinct(true);
             Join<Adoption, AdoptionPet> adoptionPetJoin = root.join("adoptionPets");
             Join<AdoptionPet, Pet> petJoin = adoptionPetJoin.join("pet");
-            Join<AdoptionPet, Cat> catJoin = cb.treat(petJoin, Cat.class);
 
-            return cb.equal(catJoin.get("breed"), breed);
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (!matchingDogs.isEmpty()) {
+                predicates.add(cb.and(
+                      cb.equal(petJoin.type(), Dog.class),
+                      cb.treat(petJoin, Dog.class).get("breed").in(matchingDogs)
+                ));
+            }
+
+            if (!matchingCats.isEmpty()) {
+                predicates.add(cb.and(
+                      cb.equal(petJoin.type(), Cat.class),
+                      cb.treat(petJoin, Cat.class).get("breed").in(matchingCats)
+                ));
+            }
+
+            return cb.or(predicates.toArray(new Predicate[0]));
         };
     }
 
-    public static Specification<Adoption> hasDogBreed(DogBreed breed){
-        return (root, query, cb) -> {
-            if (breed == null) return null;
-            query.distinct(true);
-
-            Join<Adoption, AdoptionPet> adoptionPetJoin = root.join("adoptionPets");
-            Join<AdoptionPet, Pet> petJoin = adoptionPetJoin.join("pet");
-            Join<AdoptionPet, Dog> dogJoin = cb.treat(petJoin, Dog.class);
-
-            return cb.equal(dogJoin.get("breed"), breed);
-        };
+    private static String normalizeText(String text) {
+        return Normalizer.normalize(text.trim(), Normalizer.Form.NFD)
+              .replaceAll("\\p{M}", "")
+              .toLowerCase();
     }
 
     public static Specification<Adoption> belongsToPublisher(Long id) {

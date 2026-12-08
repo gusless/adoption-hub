@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter;
 public enum LifeStage {
     BABY("Filhote", 0, 1),
     YOUNG_ADULT("Adulto jovem", 1, 6),
-    ADULT("Adulto Maduro", 6, 10),
+    MATURE_ADULT("Adulto Maduro", 6, 10),
     SENIOR("Idoso", 10, null);
 
     private final String displayName;

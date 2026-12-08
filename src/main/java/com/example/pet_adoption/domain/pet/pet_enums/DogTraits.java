@@ -2,6 +2,15 @@ package com.example.pet_adoption.domain.pet.pet_enums;
 
 public enum DogTraits {
 
+    BARKS_FREQUENTLY("Late frequentemente"),
+    RARELY_BARKS("Late raramente"),
+    HOWLS("Uiva"),
+    LEASH_TRAINED("Acostumado à guia"),
+    SWIMMING_ABILITY("Habilidade para nadar"),
+    NATURAL_SWIMMER("Nadador natural"),
+    PATROLLING_BEHAVIOR("Comportamento de patrulhamento"),
+    NEEDS_DAILY_WALKS("Necessita passeios diários"),
+    NEEDS_LONG_WALKS("Necessita passeios longos"),
     RETRIEVER("Gosta de buscar objetos"),
     HERDING_DOG("Apresenta comportamento de pastoreio"),
     GUARD_DOG("Apresenta comportamento de guarda"),
@@ -27,7 +36,7 @@ public enum DogTraits {
 
     private final String displayName;
 
-    DogTraits(String displayName){
+    DogTraits(String displayName) {
         this.displayName = displayName;
     }
 

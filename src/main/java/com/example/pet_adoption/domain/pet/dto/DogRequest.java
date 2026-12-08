@@ -27,7 +27,6 @@ public record DogRequest(
         PetGenre genre,
         Castration castration,
         Set<GeneralTraits> generalTraits,
-        @NotEmpty(message = "Deve haver pelo menos uma característica do cachorro")
         Set<DogTraits> dogTraits,
         List<String> photoUrls,
         List<PetVaccineRequest> vaccinations

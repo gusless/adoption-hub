@@ -8,97 +8,13 @@ import type {
   VaccineResponse,
 } from '../types/api';
 
-const GENERAL_TRAITS_OPTIONS = [
-  { value: 'PLAYFUL', label: 'Brincalhão' },
-  { value: 'AFFECTIONATE', label: 'Carinhoso' },
-  { value: 'LOVING', label: 'Amoroso' },
-  { value: 'FRIENDLY', label: 'Amigável' },
-  { value: 'GENTLE', label: 'Gentil' },
-  { value: 'CALM', label: 'Calmo' },
-  { value: 'DOCILE', label: 'Dócil' },
-  { value: 'PROTECTIVE', label: 'Protetor' },
-  { value: 'CURIOUS', label: 'Curioso' },
-  { value: 'INTELLIGENT', label: 'Inteligente' },
-  { value: 'SOCIABLE', label: 'Sociável' },
-  { value: 'GOOD_WITH_CHILDREN', label: 'Bom com crianças' },
-  { value: 'GOOD_WITH_DOGS', label: 'Bom com outros cães' },
-  { value: 'GOOD_WITH_CATS', label: 'Bom com outros gatos' },
-  { value: 'PET_FRIENDLY', label: 'Sociável com outros pets' },
-  { value: 'APARTMENT_FRIENDLY', label: 'Adequado para apartamentos' },
-  { value: 'HOUSE_TRAINED', label: 'Treinado para necessidades' },
-  { value: 'LITTER_TRAINED', label: 'Acostumado à caixa de areia' },
-];
-
-const DOG_TRAITS_OPTIONS = [
-  { value: 'COMPANION_DOG', label: 'Perfil de cão de companhia' },
-  { value: 'RETRIEVER', label: 'Gosta de buscar objetos' },
-  { value: 'WALKING_COMPANION', label: 'Bom companheiro para caminhadas' },
-  { value: 'WATCHDOG', label: 'Alerta sobre estranhos' },
-  { value: 'GUARD_DOG', label: 'Comportamento de guarda' },
-  { value: 'HERDING_DOG', label: 'Comportamento de pastoreio' },
-  { value: 'SPORTING_DOG', label: 'Aptidão para atividades esportivas' },
-  { value: 'FETCH_LOVER', label: 'Adora brincar de buscar' },
-  { value: 'TUG_OF_WAR_LOVER', label: 'Gosta de cabo de guerra' },
-  { value: 'ADVENTUROUS_OUTDOORS', label: 'Aventureiro ao ar livre' },
-];
-
-const CAT_TRAITS_OPTIONS = [
-  { value: 'LAP_CAT', label: 'Gosta de ficar no colo' },
-  { value: 'CUDDLY', label: 'Gosta de ficar aconchegado' },
-  { value: 'PURRING', label: 'Ronrona frequentemente' },
-  { value: 'KNEADING', label: 'Amassa com as patas' },
-  { value: 'WINDOW_WATCHER', label: 'Observa pela janela' },
-  { value: 'SUNBATHER', label: 'Gosta de tomar sol' },
-  { value: 'CLIMBER', label: 'Gosta de escalar' },
-  { value: 'BOX_LOVER', label: 'Gosta de caixas' },
-  { value: 'TOY_HUNTER', label: 'Persegue brinquedos' },
-  { value: 'QUIET_CAT', label: 'Gato silencioso' },
-];
-
-const DOG_BREEDS = [
-  { value: 'SRD', label: 'Sem Raça Definida (SRD)' },
-  { value: 'MESTICO', label: 'Mestiço' },
-  { value: 'GOLDEN_RETRIEVER', label: 'Golden Retriever' },
-  { value: 'LABRADOR_RETRIEVER', label: 'Labrador Retriever' },
-  { value: 'POODLE', label: 'Poodle' },
-  { value: 'SHIH_TZU', label: 'Shih Tzu' },
-  { value: 'YORKSHIRE_TERRIER', label: 'Yorkshire Terrier' },
-  { value: 'DACHSHUND', label: 'Dachshund' },
-  { value: 'BEAGLE', label: 'Beagle' },
-  { value: 'BULLDOG_FRANCES', label: 'Bulldog Francês' },
-  { value: 'PUG', label: 'Pug' },
-  { value: 'PINCHER_MINIATURA', label: 'Pinscher Miniatura' },
-  { value: 'PASTOR_ALEMAO', label: 'Pastor Alemão' },
-  { value: 'BORDER_COLLIE', label: 'Border Collie' },
-  { value: 'ROTTWEILER', label: 'Rottweiler' },
-  { value: 'AMERICAN_PIT_BULL_TERRIER', label: 'Pit Bull' },
-  { value: 'HUSKY_SIBERIANO', label: 'Husky Siberiano' },
-  { value: 'CHIHUAHUA', label: 'Chihuahua' },
-  { value: 'LULU_DA_POMERANIA', label: 'Lulu da Pomerânia' },
-  { value: 'MALTES', label: 'Maltês' },
-  { value: 'COCKER_SPANIEL_INGLES', label: 'Cocker Spaniel Inglês' },
-  { value: 'BOXER', label: 'Boxer' },
-  { value: 'FILA_BRASILEIRO', label: 'Fila Brasileiro' },
-  { value: 'TERRIER_BRASILEIRO', label: 'Terrier Brasileiro' },
-];
-
-const CAT_BREEDS = [
-  { value: 'SRD', label: 'Sem Raça Definida (SRD)' },
-  { value: 'MESTICO', label: 'Mestiço' },
-  { value: 'BRAZILIAN_SHORTHAIR', label: 'Pelo Curto Brasileiro' },
-  { value: 'DOMESTIC_SHORTHAIR', label: 'Pelo Curto Doméstico' },
-  { value: 'SIAMESE', label: 'Siamês' },
-  { value: 'PERSIAN', label: 'Persa' },
-  { value: 'MAINE_COON', label: 'Maine Coon' },
-  { value: 'RAGDOLL', label: 'Ragdoll' },
-  { value: 'BENGAL', label: 'Bengal' },
-  { value: 'SPHYNX', label: 'Sphynx' },
-  { value: 'BRITISH_SHORTHAIR', label: 'British Shorthair' },
-  { value: 'RUSSIAN_BLUE', label: 'Azul Russo' },
-  { value: 'TURKISH_ANGORA', label: 'Angorá Turco' },
-  { value: 'HIMALAYAN', label: 'Himalaio' },
-  { value: 'SCOTTISH_FOLD', label: 'Scottish Fold' },
-];
+import {
+  CAT_BREEDS,
+  CAT_TRAITS_OPTIONS,
+  DOG_BREEDS,
+  DOG_TRAITS_OPTIONS,
+  GENERAL_TRAITS_OPTIONS,
+} from '../constants/petOptions';
 
 const UF_OPTIONS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS',
@@ -138,7 +54,7 @@ function createEmptyPet(): PetFormState {
     castration: 'CASTRATED',
     breed: 'SRD',
     generalTraits: ['PLAYFUL', 'AFFECTIONATE', 'FRIENDLY'],
-    specificTraits: ['COMPANION_DOG'],
+    specificTraits: [],
     photoUrls: [''],
     vaccinations: [],
   };
@@ -165,6 +81,7 @@ export default function CreateAdoptionPage() {
   // Etapa 2 (lista de pets + índice ativo)
   const [pets, setPets] = useState<PetFormState[]>([createEmptyPet()]);
   const [activePetIdx, setActivePetIdx] = useState(0);
+  const [generalTraitSearch, setGeneralTraitSearch] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -236,7 +153,7 @@ export default function CreateAdoptionPage() {
       ...pet,
       petType: newType,
       breed: 'SRD',
-      specificTraits: newType === 'DOG' ? ['COMPANION_DOG'] : ['LAP_CAT'],
+      specificTraits: [],
     }));
   };
 
@@ -277,11 +194,6 @@ export default function CreateAdoptionPage() {
       if (p.generalTraits.length < 3) {
         setActivePetIdx(i);
         setErrorMsg(`Selecione pelo menos 3 características gerais para ${label}.`);
-        return;
-      }
-      if (p.specificTraits.length < 1) {
-        setActivePetIdx(i);
-        setErrorMsg(`Selecione pelo menos 1 característica específica para ${label}.`);
         return;
       }
       const validPhotos = p.photoUrls.map((u) => u.trim()).filter(Boolean);
@@ -362,6 +274,20 @@ export default function CreateAdoptionPage() {
     (v) => !v.targetSpecie || v.targetSpecie === 'BOTH' || v.targetSpecie === currentPet.petType
   );
   const previewPhoto = currentPet.photoUrls.find((u) => u.trim().startsWith('http'));
+
+  const filteredGeneralTraits = GENERAL_TRAITS_OPTIONS.filter((trait) =>
+      trait.label
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .includes(
+              generalTraitSearch
+                  .trim()
+                  .toLowerCase()
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+          )
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas-bg text-light-on-surface font-body antialiased">
@@ -861,7 +787,7 @@ export default function CreateAdoptionPage() {
                 </label>
               </div>
 
-              <div className="flex flex-col gap-2 pt-3 border-t border-subtle-border">
+              <div className="flex flex-col gap-2.5 pt-3 border-t border-subtle-border">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-light-on-surface">
                     Características Gerais *
@@ -870,24 +796,39 @@ export default function CreateAdoptionPage() {
                     Selecionadas: {currentPet.generalTraits.length} (mínimo 3)
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {GENERAL_TRAITS_OPTIONS.map((trait) => {
-                    const active = currentPet.generalTraits.includes(trait.value);
-                    return (
-                      <button
-                        key={trait.value}
-                        type="button"
-                        onClick={() => toggleTrait('generalTraits', trait.value)}
-                        className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
-                          active
-                            ? 'border-terracotta-orange bg-terracotta-tint text-on-terracotta'
-                            : 'border-subtle-border text-light-on-surface-variant hover:bg-canvas-bg'
-                        }`}
-                      >
-                        {trait.label}
-                      </button>
-                    );
-                  })}
+
+                <input
+                    type="text"
+                    value={generalTraitSearch}
+                    onChange={(e) => setGeneralTraitSearch(e.target.value)}
+                    placeholder="Filtrar características (ex: carinhoso, apartamento, crianças, porte)..."
+                    className="w-full rounded-lg border border-subtle-border bg-card-surface px-3.5 py-2 text-xs text-light-on-surface placeholder:text-light-outline focus:border-shelter-indigo focus:ring-2 focus:ring-shelter-indigo/20 focus:outline-none"
+                />
+
+                <div className="max-h-56 overflow-y-auto p-3 rounded-lg border border-subtle-border bg-canvas-bg flex flex-wrap gap-2">
+                  {filteredGeneralTraits.length === 0 ? (
+                      <span className="text-xs text-light-outline py-2">
+                        Nenhuma característica encontrada para "{generalTraitSearch}".
+                      </span>
+                  ) : (
+                      filteredGeneralTraits.map((trait) => {
+                        const active = currentPet.generalTraits.includes(trait.value);
+                        return (
+                            <button
+                                key={trait.value}
+                                type="button"
+                                onClick={() => toggleTrait('generalTraits', trait.value)}
+                                className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                                    active
+                                        ? 'border-terracotta-orange bg-terracotta-tint text-on-terracotta'
+                                        : 'border-subtle-border bg-card-surface text-light-on-surface-variant hover:bg-light-surface-container-low'
+                                }`}
+                            >
+                              {trait.label}
+                            </button>
+                        );
+                      })
+                  )}
                 </div>
               </div>
 
@@ -895,11 +836,11 @@ export default function CreateAdoptionPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-light-on-surface">
                     {currentPet.petType === 'DOG'
-                      ? 'Características Específicas de Cão *'
-                      : 'Características Específicas de Gato *'}
+                        ? 'Características Específicas de Cão (opcional)'
+                        : 'Características Específicas de Gato (opcional)'}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full bg-shelter-indigo-tint text-shelter-indigo text-[11px] font-semibold">
-                    Selecionadas: {currentPet.specificTraits.length} (mínimo 1)
+                    Selecionadas: {currentPet.specificTraits.length}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">

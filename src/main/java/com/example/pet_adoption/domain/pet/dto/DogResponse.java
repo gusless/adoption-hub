@@ -15,7 +15,7 @@ public record DogResponse(
         Double weight,
         LocalDate birth,
         boolean estimatedBirth,
-        DogBreed breed, //dog
+        String breed, //dog
         PetGenre genre,
         Castration castration,
         List<String> generalTraits,
@@ -31,7 +31,7 @@ public record DogResponse(
                 dog.getWeight(),
                 dog.getBirth(),
                 dog.isEstimatedBirth(),
-                dog.getBreed(), //dog
+                dog.getBreed().getDisplayName(), //dog
                 dog.getGenre(),
                 dog.getCastration(),
                 dog.getGeneralTraitsWithDisplayName(),

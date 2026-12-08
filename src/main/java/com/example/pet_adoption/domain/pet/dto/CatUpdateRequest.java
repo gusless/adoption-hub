@@ -25,7 +25,6 @@ public record CatUpdateRequest (
       PetGenre genre,
       Castration castration,
       Set<GeneralTraits> generalTraits,
-      @NotEmpty(message = "Deve haver pelo menos uma característica do gato")
       Set<CatTraits> catTraits, //cat
       List<String> photoUrls,
       boolean adopted

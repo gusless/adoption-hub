@@ -15,7 +15,7 @@ public record CatResponse(
       Double weight,
       LocalDate birth,
       boolean estimatedBirth,
-      CatBreed catBreed, //cat
+      String catBreed, //cat
       PetGenre genre,
       Castration castration,
       List<String> generalTraits,
@@ -31,7 +31,7 @@ public record CatResponse(
                 cat.getWeight(),
                 cat.getBirth(),
                 cat.isEstimatedBirth(),
-                cat.getBreed(), //cat
+                cat.getBreed().getDisplayName(), //cat
                 cat.getGenre(),
                 cat.getCastration(),
                 cat.getGeneralTraitsWithDisplayName(),

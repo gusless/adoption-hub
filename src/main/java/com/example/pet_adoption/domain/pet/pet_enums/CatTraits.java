@@ -2,6 +2,9 @@ package com.example.pet_adoption.domain.pet.pet_enums;
 
 public enum CatTraits {
 
+    LITTER_TRAINED("Acostumado à caixa de areia"),
+    MEOWS_FREQUENTLY("Mia frequentemente"),
+    SCRATCHES_FURNITURE("Arranha móveis"),
     LAP_CAT("Gosta de ficar no colo"),
     LAP_AVOIDANT("Evita ficar no colo"),
     CLIMBER("Gosta de escalar"),
