@@ -74,6 +74,7 @@ export default function AdoptionDetailPage() {
 
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [selectedPetIndex, setSelectedPetIndex] = useState(0);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
 
   const [actionLoading, setActionLoading] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<{
@@ -86,6 +87,7 @@ export default function AdoptionDetailPage() {
     if (!id) return;
     setLoading(true);
     setErrorMsg(null);
+    setAvatarLoadError(false);
     try {
       const res = await adoptionService.getById(Number(id));
       setAdoption(res.data);
@@ -138,21 +140,18 @@ export default function AdoptionDetailPage() {
 
     try {
       await adoptionService.adopterCancel(adoption.id);
-
       setHasRequestedInterest(false);
-
       setActionFeedback({
         type: 'success',
         text: 'Seu pedido de adoção foi cancelado.',
       });
-
       await loadAdoption();
     } catch (err: any) {
       setActionFeedback({
         type: 'error',
         text:
-            err?.response?.data?.message ||
-            'Não foi possível cancelar o pedido.',
+          err?.response?.data?.message ||
+          'Não foi possível cancelar o pedido.',
       });
     } finally {
       setActionLoading(false);
@@ -218,7 +217,11 @@ export default function AdoptionDetailPage() {
 
   const publisherObj = adoption.publisher || adoption.owner || adoption.user || {};
   const publisherName =
-    publisherObj.name || adoption.publisherName || adoption.ownerName || 'Publicador';
+    publisherObj.shelterName ||
+    publisherObj.name ||
+    adoption.publisherName ||
+    adoption.ownerName ||
+    'Publicador';
   const rawRole = String(
     publisherObj.role || adoption.publisherRole || adoption.ownerRole || ''
   ).toUpperCase();
@@ -228,6 +231,12 @@ export default function AdoptionDetailPage() {
     rawRole.includes('SHELTER') ||
     Boolean(publisherObj.cnpj || adoption.shelterCnpj || adoption.shelterId);
 
+  const publisherPhoto =
+    publisherObj.photoUrl ||
+    (Array.isArray(publisherObj.photoUrls) ? publisherObj.photoUrls[0] : '') ||
+    adoption.publisherPhotoUrl ||
+    '';
+
   const publisherInitials = publisherName
     .split(' ')
     .slice(0, 2)
@@ -235,7 +244,25 @@ export default function AdoptionDetailPage() {
     .join('')
     .toUpperCase();
 
-  const isOwner = user && publisherId && Number(user.userId) === Number(publisherId);
+  // Verificação robusta do proprietário (por ID, email ou nome do usuário logado)
+  const loggedUserId = (user as any)?.userId ?? (user as any)?.id ?? (user as any)?.sub;
+  const loggedEmail = user?.email?.toLowerCase().trim();
+  const publisherEmail = (publisherObj.email || adoption.publisherEmail || '')
+    .toLowerCase()
+    .trim();
+  const loggedName = (user?.name || (user as any)?.shelterName || '').toLowerCase().trim();
+
+  const isOwner = Boolean(
+    isAuthenticated &&
+      user &&
+      ((loggedUserId != null &&
+        publisherId != null &&
+        Number(loggedUserId) === Number(publisherId)) ||
+        (loggedEmail && publisherEmail && loggedEmail === publisherEmail) ||
+        (loggedName &&
+          publisherName &&
+          loggedName === publisherName.toLowerCase().trim()))
+  );
 
   const petSpecie = currentPet?.petType || currentPet?.specie;
   const petSex = currentPet?.genre || currentPet?.sex;
@@ -580,9 +607,19 @@ export default function AdoptionDetailPage() {
           >
             <div className="bg-card-surface border border-subtle-border rounded-xl shadow-sm p-6 flex flex-col gap-4">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-full bg-shelter-indigo-tint text-shelter-indigo flex items-center justify-center shrink-0 font-headline text-base font-bold">
-                  {publisherInitials || 'AH'}
-                </div>
+                {publisherPhoto && !avatarLoadError ? (
+                  <img
+                    src={publisherPhoto}
+                    alt={publisherName}
+                    onError={() => setAvatarLoadError(true)}
+                    className="w-12 h-12 rounded-full object-cover border border-subtle-border shrink-0 bg-canvas-bg"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-shelter-indigo-tint text-shelter-indigo flex items-center justify-center shrink-0 font-headline text-base font-bold">
+                    {publisherInitials || 'AH'}
+                  </div>
+                )}
+
                 <div className="flex flex-col gap-1 min-w-0">
                   {publisherId ? (
                     <Link
@@ -643,8 +680,17 @@ export default function AdoptionDetailPage() {
                   Este anúncio é seu
                 </h2>
                 <p className="text-xs text-light-on-surface-variant">
-                  Acompanhe os interessados e gerencie o status deste anúncio no seu painel.
+                  Edite as informações do anúncio ou acompanhe os interessados no seu painel.
                 </p>
+                {adoption.status === 'UP_FOR_ADOPTION' && (
+                  <Link
+                    to={`/adoptions/${adoption.id}/edit`}
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-terracotta-orange hover:bg-terracotta-hover text-on-terracotta text-sm font-semibold shadow-sm transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                    Editar Anúncio
+                  </Link>
+                )}
                 <Link
                   to="/my-adoptions"
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-shelter-indigo hover:opacity-95 text-white text-sm font-semibold shadow-sm"

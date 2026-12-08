@@ -27,6 +27,8 @@ interface MyAdoptionItem {
   status: TabStatus;
   createdAt?: string;
   updatedAt?: string;
+  publisherId?: number;
+  publisherName?: string;
   publisher?: {
     id: number;
     name?: string;
@@ -43,6 +45,8 @@ interface MyAdoptionItem {
     name: string;
     photoUrls?: string[];
   }[];
+  adopterId?: number;
+  adopterName?: string;
   adopter?: {
     id?: number;
     name: string;
@@ -93,7 +97,6 @@ export default function MyAdoptionsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Estado do Drawer Lateral de Interessados
   const [drawerAdoption, setDrawerAdoption] = useState<MyAdoptionItem | null>(null);
   const [drawerCandidates, setDrawerCandidates] = useState<InterestItem[]>([]);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
@@ -102,32 +105,30 @@ export default function MyAdoptionsPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const currentUserId = (user as { id?: number } | null)?.id;
+      const currentUserId = user?.userId ?? (user as { id?: number } | null)?.id;
       const currentUserEmail = user?.email?.toLowerCase();
 
-      const res = await api.get('/adoptions', {
-        params: {
-          size: 100,
-          ...(currentUserId ? { publisherId: currentUserId } : {}),
-        },
-      });
-      const raw = res.data;
-      const all: MyAdoptionItem[] = Array.isArray(raw) ? raw : raw?.content || [];
-
-      const mine = all.filter((item) => {
-        if (!item.publisher) return true;
-        if (currentUserId && item.publisher.id) {
-          return item.publisher.id === currentUserId;
-        }
-        if (currentUserEmail && item.publisher.email) {
-          return item.publisher.email.toLowerCase() === currentUserEmail;
-        }
-        return true;
-      });
+      let mine: MyAdoptionItem[] = [];
+      try {
+        const meRes = await api.get('/users/me/adoptions', { params: { size: 100 } });
+        const rawMe = meRes.data;
+        mine = Array.isArray(rawMe) ? rawMe : rawMe?.content || [];
+      } catch {
+        const res = await api.get('/adoptions', { params: { size: 100 } });
+        const raw = res.data;
+        const all: MyAdoptionItem[] = Array.isArray(raw) ? raw : raw?.content || [];
+        mine = all.filter((item) => {
+          const pubId = item.publisherId ?? item.publisher?.id;
+          if (currentUserId && pubId) return Number(pubId) === Number(currentUserId);
+          if (currentUserEmail && item.publisher?.email) {
+            return item.publisher.email.toLowerCase() === currentUserEmail;
+          }
+          return true;
+        });
+      }
 
       setAdoptions(mine);
 
-      // Carrega contagem de interessados pendentes dos anúncios "UP_FOR_ADOPTION"
       const openOnes = mine.filter((a) => a.status === 'UP_FOR_ADOPTION');
       const countEntries = await Promise.all(
         openOnes.map(async (ad) => {
@@ -149,6 +150,7 @@ export default function MyAdoptionsPage() {
       setLoading(false);
     }
   }, [user]);
+
   useEffect(() => {
     loadMyAdoptions();
   }, [loadMyAdoptions]);
@@ -222,9 +224,11 @@ export default function MyAdoptionsPage() {
     }
   };
 
-  const handleCancelAdoption = async (adoptionId: number) => {
+  const handleCancelAdoption = async (adoptionId: number, inProgress = false) => {
     const confirmed = window.confirm(
-      'Tem certeza que deseja cancelar este anúncio? Essa ação não pode ser desfeita.'
+      inProgress
+        ? 'Tem certeza que deseja cancelar esta adoção em andamento? O anúncio será encerrado como cancelado.'
+        : 'Tem certeza que deseja cancelar este anúncio? Essa ação não pode ser desfeita.'
     );
     if (!confirmed) return;
 
@@ -233,11 +237,13 @@ export default function MyAdoptionsPage() {
     setSuccessMsg(null);
     try {
       await api.delete(`/adoptions/${adoptionId}`);
-      setSuccessMsg('Anúncio cancelado com sucesso.');
+      setSuccessMsg(
+        inProgress ? 'Adoção em andamento cancelada com sucesso.' : 'Anúncio cancelado com sucesso.'
+      );
       await loadMyAdoptions();
     } catch (err: any) {
       setErrorMsg(
-        err?.response?.data?.message || 'Não foi possível cancelar o anúncio.'
+        err?.response?.data?.message || 'Não foi possível cancelar a adoção.'
       );
     } finally {
       setActionLoadingId(null);
@@ -406,6 +412,7 @@ export default function MyAdoptionsPage() {
           <section role="tabpanel" className="flex flex-col gap-4">
             {filteredAdoptions.map((item) => {
               const interestedCount = interestsCountMap[item.id] ?? 0;
+              const selectedAdopterName = item.adopter?.name || item.adopterName;
 
               return (
                 <article
@@ -501,7 +508,7 @@ export default function MyAdoptionsPage() {
                       <button
                         type="button"
                         disabled={actionLoadingId === item.id}
-                        onClick={() => handleCancelAdoption(item.id)}
+                        onClick={() => handleCancelAdoption(item.id, false)}
                         className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-subtle-border bg-card-surface hover:bg-status-cancelled-bg hover:border-status-cancelled text-status-cancelled-text text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <span>Cancelar Anúncio</span>
@@ -510,18 +517,18 @@ export default function MyAdoptionsPage() {
                   )}
 
                   {item.status === 'IN_PROGRESS' && (
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-subtle-border">
-                      {item.adopter && (
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-subtle-border">
+                      {selectedAdopterName && (
                         <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-lg bg-status-progress-bg/60 border border-status-progress/20">
                           <span className="w-8 h-8 rounded-full bg-shelter-indigo-tint text-shelter-indigo flex items-center justify-center text-xs font-bold shrink-0">
-                            {getInitials(item.adopter.name)}
+                            {getInitials(selectedAdopterName)}
                           </span>
                           <div className="flex flex-col">
                             <span className="text-[11px] font-semibold text-status-progress-text">
                               Adotante selecionado
                             </span>
                             <span className="text-xs text-light-on-surface font-semibold">
-                              {item.adopter.name}
+                              {selectedAdopterName}
                             </span>
                           </div>
                         </div>
@@ -537,6 +544,16 @@ export default function MyAdoptionsPage() {
                         <span>
                           {actionLoadingId === item.id ? 'Concluindo...' : 'Concluir Adoção'}
                         </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={actionLoadingId === item.id}
+                        onClick={() => handleCancelAdoption(item.id, true)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-status-cancelled/40 bg-card-surface hover:bg-status-cancelled-bg text-status-cancelled-text text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">cancel</span>
+                        <span>Cancelar Adoção</span>
                       </button>
                     </div>
                   )}

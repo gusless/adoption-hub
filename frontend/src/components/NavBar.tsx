@@ -29,6 +29,9 @@ export default function Navbar({
     'Conta';
   const firstName = rawName.trim().split(' ')[0];
   const isMyAdoptions = location.pathname === '/my-adoptions';
+  const isMyRequests = location.pathname === '/my-adoption-requests';
+  const isAdminVaccines = location.pathname === '/admin/vaccines';
+  const isAdmin = user?.role === 'ROLE_ADMIN';
 
   return (
     <header className="sticky top-0 z-40 bg-card-surface border-b border-subtle-border shadow-sm">
@@ -88,6 +91,35 @@ export default function Navbar({
         <nav aria-label="Menu do usuário" className="flex items-center gap-2 shrink-0">
           {isAuthenticated ? (
             <>
+              {isAdmin && (
+                <Link
+                  to="/admin/vaccines"
+                  aria-current={isAdminVaccines ? 'page' : undefined}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                    isAdminVaccines
+                      ? 'bg-shelter-indigo-tint text-shelter-indigo'
+                      : 'text-shelter-indigo hover:bg-shelter-indigo-tint/60'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    vaccines
+                  </span>
+                  <span className="hidden sm:inline">Vacinas</span>
+                </Link>
+              )}
+
+              <Link
+                to="/my-adoption-requests"
+                aria-current={isMyRequests ? 'page' : undefined}
+                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                  isMyRequests
+                    ? 'bg-shelter-indigo-tint text-shelter-indigo'
+                    : 'text-light-on-surface-variant hover:text-shelter-indigo hover:bg-canvas-bg'
+                }`}
+              >
+                Meus Interesses
+              </Link>
+
               <Link
                 to="/my-adoptions"
                 aria-current={isMyAdoptions ? 'page' : undefined}
@@ -99,9 +131,14 @@ export default function Navbar({
               >
                 Meus Anúncios
               </Link>
+
               <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-canvas-bg border border-subtle-border text-xs font-medium text-light-on-surface">
                 <span className="material-symbols-outlined text-[16px] text-shelter-indigo">
-                  {user?.role === 'ROLE_SHELTER' ? 'verified' : 'person'}
+                  {user?.role === 'ROLE_SHELTER'
+                    ? 'verified'
+                    : isAdmin
+                    ? 'admin_panel_settings'
+                    : 'person'}
                 </span>
                 <span className="max-w-[120px] truncate">{firstName}</span>
               </div>
@@ -133,6 +170,32 @@ export default function Navbar({
           </Link>
         </nav>
       </div>
+
+      {/* Atalhos rápidos no mobile quando autenticado */}
+      {isAuthenticated && (
+        <div className="sm:hidden px-4 py-2 border-t border-subtle-border bg-canvas-bg flex items-center gap-2 overflow-x-auto">
+          <Link
+            to="/my-adoption-requests"
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              isMyRequests
+                ? 'bg-shelter-indigo-tint text-shelter-indigo'
+                : 'bg-card-surface border border-subtle-border text-light-on-surface-variant'
+            }`}
+          >
+            Meus Interesses
+          </Link>
+          <Link
+            to="/my-adoptions"
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              isMyAdoptions
+                ? 'bg-shelter-indigo-tint text-shelter-indigo'
+                : 'bg-card-surface border border-subtle-border text-light-on-surface-variant'
+            }`}
+          >
+            Meus Anúncios
+          </Link>
+        </div>
+      )}
 
       {/* Busca rápida no mobile */}
       {onCitySearchChange && (
