@@ -8,15 +8,21 @@ type ShelterTab = 'UP_FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED';
 interface ShelterAdoptionItem {
   id: number;
   title: string;
-  status: 'UP_FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED' | 'CANCELLED';
+  status: 'UP_FOR_ADOPTION' | 'IN_PROGRESS' | 'ADOPTED' | 'CANCELED';
   createdAt?: string;
   updatedAt?: string;
+  publisherId?: number;
+  publisherName?: string;
+  publisherRole?: string;
+  publisherPhone?: string;
+  publisherPhotoUrl?: string;
   publisher?: {
     id: number;
     name?: string;
     shelterName?: string;
     cnpj?: string;
     phone?: string;
+    photoUrl?: string;
     photoUrls?: string[];
     role?: string;
     address?: {
@@ -33,8 +39,11 @@ interface ShelterAdoptionItem {
   pets?: {
     id: number;
     name: string;
+    specie?: 'DOG' | 'CAT';
     petType?: 'DOG' | 'CAT';
+    sex?: 'MALE' | 'FEMALE';
     genre?: 'MALE' | 'FEMALE';
+    castrationStatus?: string;
     castration?: string;
     photoUrls?: string[];
   }[];
@@ -98,7 +107,7 @@ function formatCastration(status?: string): string {
 
 export default function ShelterProfilePage() {
   const { id } = useParams<{ id: string }>();
-  const shelterId = Number(id);
+  const publisherId = Number(id);
 
   const [adoptions, setAdoptions] = useState<ShelterAdoptionItem[]>([]);
   const [shelterExtra, setShelterExtra] = useState<any>(null);
@@ -109,7 +118,7 @@ export default function ShelterProfilePage() {
   useEffect(() => {
     let active = true;
 
-    async function loadShelterData() {
+    async function loadProfileData() {
       setLoading(true);
       setErrorMsg(null);
       try {
@@ -117,11 +126,11 @@ export default function ShelterProfilePage() {
           api.get('/adoptions', {
             params: {
               size: 100,
-              ...(Number.isFinite(shelterId) ? { publisherId: shelterId } : {}),
+              ...(Number.isFinite(publisherId) ? { publisherId } : {}),
             },
           }),
-          Number.isFinite(shelterId)
-            ? api.get(`/shelters/${shelterId}`).catch(() => null)
+          Number.isFinite(publisherId)
+            ? api.get(`/shelters/${publisherId}`).catch(() => null)
             : Promise.resolve(null),
         ]);
 
@@ -129,8 +138,11 @@ export default function ShelterProfilePage() {
 
         const raw = adRes.data;
         const all: ShelterAdoptionItem[] = Array.isArray(raw) ? raw : raw?.content || [];
-        const filtered = Number.isFinite(shelterId)
-          ? all.filter((item) => item.publisher?.id === shelterId)
+        const filtered = Number.isFinite(publisherId)
+          ? all.filter((item) => {
+              const itemPubId = item.publisherId ?? item.publisher?.id;
+              return itemPubId === publisherId;
+            })
           : all;
 
         setAdoptions(filtered);
@@ -140,37 +152,56 @@ export default function ShelterProfilePage() {
       } catch (err: any) {
         if (!active) return;
         setErrorMsg(
-          err?.response?.data?.message || 'Não foi possível carregar o perfil do abrigo.'
+          err?.response?.data?.message || 'Não foi possível carregar o perfil do publicador.'
         );
       } finally {
         if (active) setLoading(false);
       }
     }
 
-    loadShelterData();
+    loadProfileData();
     return () => {
       active = false;
     };
-  }, [shelterId]);
+  }, [publisherId]);
 
   const publisherInfo = useMemo(() => {
-    const fromAd = adoptions.find((a) => a.publisher)?.publisher;
-    const base = shelterExtra || fromAd || {};
+    const firstAd = adoptions[0];
+    const fromAdObj = adoptions.find((a) => a.publisher)?.publisher;
+    const base = shelterExtra || fromAdObj || {};
     const firstAddress = base.address || adoptions.find((a) => a.address)?.address;
 
+    const rawRole = String(
+      base.role || firstAd?.publisherRole || fromAdObj?.role || ''
+    ).toUpperCase();
+    const isShelter =
+      rawRole.includes('SHELTER') || Boolean(base.cnpj || shelterExtra?.cnpj);
+
     const name =
-      base.shelterName || base.name || `Abrigo #${id}`;
-    const cnpj = base.cnpj ? formatCnpj(base.cnpj) : '';
-    const phone = base.phone || '';
-    const bannerPhoto =
-      (Array.isArray(base.photoUrls) && base.photoUrls[0]) || FALLBACK_BANNER;
+      base.shelterName ||
+      base.name ||
+      firstAd?.publisherName ||
+      `Publicador #${id}`;
+    const cnpj = isShelter && base.cnpj ? formatCnpj(base.cnpj) : '';
+    const phone = base.phone || firstAd?.publisherPhone || '';
+    const avatarPhoto =
+      base.photoUrl ||
+      firstAd?.publisherPhotoUrl ||
+      (Array.isArray(base.photoUrls) ? base.photoUrls[0] : '') ||
+      '';
+    const bannerPhoto = isShelter
+      ? (Array.isArray(base.photoUrls) && base.photoUrls[0]) ||
+        base.photoUrl ||
+        firstAd?.publisherPhotoUrl ||
+        FALLBACK_BANNER
+      : '';
     const locationText = firstAddress
       ? `${[firstAddress.neighborhood, firstAddress.city].filter(Boolean).join(', ')}${
           firstAddress.state ? ` - ${firstAddress.state}` : ''
         }`
       : 'Localização não informada';
 
-    return { name, cnpj, phone, bannerPhoto, locationText };
+    return { isShelter, name, cnpj, phone, avatarPhoto, bannerPhoto, locationText };
   }, [adoptions, shelterExtra, id]);
 
   const counts = useMemo(() => {
@@ -200,7 +231,9 @@ export default function ShelterProfilePage() {
     if (!digits) return null;
     const fullPhone = digits.startsWith('55') ? digits : `55${digits}`;
     const text = encodeURIComponent(
-      `Olá, ${publisherInfo.name}! Vi o perfil de vocês no Adoption Hub e gostaria de saber mais sobre os pets para adoção.`
+      publisherInfo.isShelter
+        ? `Olá, ${publisherInfo.name}! Vi o perfil de vocês no Adoption Hub e gostaria de saber mais sobre os pets para adoção.`
+        : `Olá, ${publisherInfo.name}! Vi seus anúncios no Adoption Hub e gostaria de saber mais sobre os pets para adoção.`
     );
     return `https://wa.me/${fullPhone}?text=${text}`;
   }, [publisherInfo]);
@@ -212,7 +245,7 @@ export default function ShelterProfilePage() {
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 lg:px-6 py-8 flex flex-col gap-8">
         {loading ? (
           <div className="bg-card-surface border border-subtle-border rounded-xl p-12 text-center text-sm text-light-on-surface-variant">
-            Carregando perfil do abrigo...
+            Carregando perfil...
           </div>
         ) : errorMsg ? (
           <div className="p-4 rounded-xl bg-status-cancelled-bg border border-status-cancelled/30 text-status-cancelled-text text-sm font-medium">
@@ -220,43 +253,70 @@ export default function ShelterProfilePage() {
           </div>
         ) : (
           <>
-            {/* 1. Banner / Cabeçalho do Perfil no topo */}
+            {/* 1. Cabeçalho do Perfil */}
             <section
-              aria-labelledby="shelter-name"
+              aria-labelledby="publisher-profile-name"
               className="bg-card-surface border border-subtle-border rounded-xl shadow-sm overflow-hidden"
             >
-              {/* Foto de capa */}
-              <div className="relative h-48 sm:h-60 w-full bg-light-surface-container-low overflow-hidden">
-                <img
-                  src={publisherInfo.bannerPhoto}
-                  alt={publisherInfo.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
+              {/* Foto de capa APENAS para abrigos/ONGs */}
+              {publisherInfo.isShelter && (
+                <div className="relative h-48 sm:h-60 w-full bg-light-surface-container-low overflow-hidden">
+                  <img
+                    src={publisherInfo.bannerPhoto}
+                    alt={publisherInfo.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
 
               {/* Corpo do cabeçalho */}
               <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                  {/* Avatar em destaque */}
-                  <div className="-mt-14 sm:-mt-16 w-24 h-24 rounded-full bg-shelter-indigo text-on-shelter-indigo border-4 border-card-surface shadow-md flex items-center justify-center font-headline text-2xl font-bold shrink-0">
-                    {getInitials(publisherInfo.name)}
-                  </div>
+                  {/* Avatar em destaque (com foto do usuário ou iniciais) */}
+                  {publisherInfo.avatarPhoto ? (
+                    <img
+                      src={publisherInfo.avatarPhoto}
+                      alt={publisherInfo.name}
+                      className={`${
+                        publisherInfo.isShelter ? '-mt-14 sm:-mt-16' : ''
+                      } w-24 h-24 rounded-full object-cover border-4 border-card-surface shadow-md shrink-0 bg-canvas-bg`}
+                    />
+                  ) : (
+                    <div
+                      className={`${
+                        publisherInfo.isShelter ? '-mt-14 sm:-mt-16' : ''
+                      } w-24 h-24 rounded-full bg-shelter-indigo text-on-shelter-indigo border-4 border-card-surface shadow-md flex items-center justify-center font-headline text-2xl font-bold shrink-0`}
+                    >
+                      {getInitials(publisherInfo.name)}
+                    </div>
+                  )}
 
                   <div className="flex flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <h1
-                        id="shelter-name"
+                        id="publisher-profile-name"
                         className="font-headline text-2xl font-bold text-light-on-surface"
                       >
                         {publisherInfo.name}
                       </h1>
-                      <span
-                        role="status"
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-shelter-indigo-tint text-shelter-indigo border border-shelter-indigo/20 text-[11px] font-semibold"
-                      >
-                        <span className="material-symbols-outlined text-[15px]">verified</span>
-                        <span>Abrigo Verificado / ONG</span>
-                      </span>
+
+                      {publisherInfo.isShelter ? (
+                        <span
+                          role="status"
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-shelter-indigo-tint text-shelter-indigo border border-shelter-indigo/20 text-[11px] font-semibold"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">verified</span>
+                          <span>Abrigo Verificado / ONG</span>
+                        </span>
+                      ) : (
+                        <span
+                          role="status"
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-canvas-bg text-light-on-surface-variant border border-subtle-border text-[11px] font-semibold"
+                        >
+                          <span className="material-symbols-outlined text-[15px]">person</span>
+                          <span>Protetor Independente</span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-light-on-surface-variant">
@@ -312,8 +372,7 @@ export default function ShelterProfilePage() {
             </section>
 
             {/* 2. Vitrine de Anúncios do Publicador */}
-            <section aria-label="Vitrine de anúncios do abrigo" className="flex flex-col gap-6">
-              {/* Abas de filtro */}
+            <section aria-label="Vitrine de anúncios do publicador" className="flex flex-col gap-6">
               <div
                 role="tablist"
                 aria-label="Filtrar anúncios do publicador"
@@ -371,7 +430,6 @@ export default function ShelterProfilePage() {
                 </button>
               </div>
 
-              {/* Grid de Cards */}
               {visibleAdoptions.length === 0 ? (
                 <div className="bg-card-surface border border-subtle-border rounded-xl p-10 text-center flex flex-col items-center gap-2">
                   <span className="material-symbols-outlined text-[32px] text-light-outline">
@@ -381,7 +439,7 @@ export default function ShelterProfilePage() {
                     Nenhum anúncio nesta categoria
                   </p>
                   <p className="text-xs text-light-on-surface-variant">
-                    Este abrigo ainda não possui anúncios listados com este status.
+                    Este publicador ainda não possui anúncios listados com este status.
                   </p>
                 </div>
               ) : (
@@ -393,6 +451,9 @@ export default function ShelterProfilePage() {
                     const firstPet = item.pets?.[0];
                     const extraPetsCount = (item.pets?.length || 1) - 1;
                     const coverImg = firstPet?.photoUrls?.[0] || FALLBACK_PET_IMG;
+                    const petSpecie = firstPet?.specie || firstPet?.petType;
+                    const petSex = firstPet?.sex || firstPet?.genre;
+                    const petCast = firstPet?.castrationStatus || firstPet?.castration;
                     const locationLabel = item.address
                       ? `${[item.address.neighborhood, item.address.city].filter(Boolean).join(', ')}${
                           item.address.state ? ` - ${item.address.state}` : ''
@@ -447,19 +508,19 @@ export default function ShelterProfilePage() {
 
                             {firstPet && (
                               <div className="flex flex-wrap gap-1.5">
-                                {firstPet.petType && (
+                                {petSpecie && (
                                   <span className="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant text-[11px] font-semibold">
-                                    {firstPet.petType === 'DOG' ? 'Cachorro' : 'Gato'}
+                                    {petSpecie === 'DOG' ? 'Cachorro' : 'Gato'}
                                   </span>
                                 )}
-                                {firstPet.genre && (
+                                {petSex && (
                                   <span className="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant text-[11px] font-semibold">
-                                    {firstPet.genre === 'FEMALE' ? 'Fêmea' : 'Macho'}
+                                    {petSex === 'FEMALE' ? 'Fêmea' : 'Macho'}
                                   </span>
                                 )}
-                                {firstPet.castration && (
+                                {petCast && (
                                   <span className="px-2.5 py-0.5 rounded-full bg-shelter-indigo-tint text-shelter-indigo text-[11px] font-semibold">
-                                    {formatCastration(firstPet.castration)}
+                                    {formatCastration(petCast)}
                                   </span>
                                 )}
                               </div>

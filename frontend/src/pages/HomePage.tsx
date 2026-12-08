@@ -75,6 +75,16 @@ function formatRelativeDate(isoDate?: string): string {
   return `Há ${diffDays} dias`;
 }
 
+function normalizeEnumKey(input: string): string {
+  return input
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
 export default function HomePage() {
   const [adoptions, setAdoptions] = useState<AdoptionResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,7 +106,7 @@ export default function HomePage() {
   const [genders, setGenders] = useState<string[]>([]);
   const [breed, setBreed] = useState('');
 
-  const fetchAdoptions = async (targetPage = page) => {
+  const fetchAdoptions = async (targetPage = page, overrideClear = false) => {
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -104,21 +114,45 @@ export default function HomePage() {
         page: targetPage,
         size: 9,
         sort,
-        status,
+        status: overrideClear ? 'UP_FOR_ADOPTION' : status,
       };
-      if (stateUf) params.state = stateUf;
-      if (city.trim()) params.city = city.trim();
-      if (specie) params.specie = specie;
-      if (breed) params.breed = breed;
-      if (genders.length === 1) params.sex = genders[0];
-      if (lifeStages.length > 0) params.lifeStage = lifeStages.join(',');
+
+      if (!overrideClear) {
+        if (stateUf) params.state = stateUf;
+        if (city.trim()) params.city = city.trim();
+        if (specie) params.specie = specie;
+
+        // Backend AdoptionFilter espera "stage" (List<LifeStage>)
+        if (lifeStages.length > 0) {
+          params.stage = lifeStages.join(',');
+        }
+
+        // Backend AdoptionFilter espera "genre" (PetGenre)
+        if (genders.length === 1) {
+          params.genre = genders[0];
+        }
+
+        // Backend AdoptionFilter espera "dogBreed" ou "catBreed" (enum)
+        if (breed.trim()) {
+          const enumBreed = normalizeEnumKey(breed);
+          if (specie === 'CAT') {
+            params.catBreed = enumBreed;
+          } else {
+            params.dogBreed = enumBreed;
+          }
+        }
+      }
 
       const response = await adoptionService.list(params);
-      setAdoptions(response.data.content);
-      setTotalPages(response.data.page.totalPages);
-      setTotalElements(response.data.page.totalElements);
+      const data = response.data as any;
+      const content = Array.isArray(data) ? data : data?.content || [];
+      const pageMeta = data?.page || data;
+
+      setAdoptions(content);
+      setTotalPages(pageMeta?.totalPages ?? 0);
+      setTotalElements(pageMeta?.totalElements ?? content.length);
     } catch {
-      setErrorMsg('Não foi possível carregar os anúncios. Verifique se o servidor está online.');
+      setErrorMsg('Não foi possível carregar os anúncios. Verifique se o filtro ou o servidor estão válidos.');
     } finally {
       setLoading(false);
     }
@@ -132,7 +166,7 @@ export default function HomePage() {
   const handleApplyFilters = (e: FormEvent) => {
     e.preventDefault();
     setPage(0);
-    fetchAdoptions(0);
+    fetchAdoptions(0, false);
     setMobileFiltersOpen(false);
   };
 
@@ -145,7 +179,7 @@ export default function HomePage() {
     setGenders([]);
     setBreed('');
     setPage(0);
-    setTimeout(() => fetchAdoptions(0), 0);
+    fetchAdoptions(0, true);
   };
 
   const toggleCheckbox = (list: string[], value: string, setter: (v: string[]) => void) => {
@@ -348,12 +382,14 @@ export default function HomePage() {
 
               {/* Raça */}
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-light-on-surface">Raça</span>
+                <span className="text-xs font-semibold text-light-on-surface">
+                  Raça {specie ? `(${specie === 'CAT' ? 'Gato' : 'Cachorro'})` : ''}
+                </span>
                 <input
                   type="text"
                   value={breed}
                   onChange={(e) => setBreed(e.target.value)}
-                  placeholder="Ex: SRD, Siamês, Golden..."
+                  placeholder="Ex: SRD, SIAMES, GOLDEN_RETRIEVER..."
                   className="w-full rounded-lg border border-subtle-border bg-card-surface px-3 py-2 text-sm text-light-on-surface focus:border-shelter-indigo focus:outline-none"
                 />
               </label>
@@ -379,40 +415,6 @@ export default function HomePage() {
 
           {/* Área Principal à direita */}
           <section className="flex-1 min-w-0 w-full flex flex-col gap-6">
-            {/* Cabeçalho com contador de resultados e ordenação */}
-            {/*<div className="bg-card-surface border border-subtle-border rounded-xl px-6 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">*/}
-            {/*  <div>*/}
-            {/*    <h1 className="font-headline text-2xl font-bold text-light-on-surface">*/}
-            {/*      Vitrine de Adoções*/}
-            {/*    </h1>*/}
-            {/*    <p className="text-sm text-light-on-surface-variant tabular-nums">*/}
-            {/*      {loading*/}
-            {/*        ? 'Buscando anúncios...'*/}
-            {/*        : `Mostrando ${adoptions.length} de ${totalElements} anúncios`}*/}
-            {/*    </p>*/}
-            {/*  </div>*/}
-            {/*  <div className="flex items-center gap-2">*/}
-            {/*    <label*/}
-            {/*      htmlFor="sort-select"*/}
-            {/*      className="text-xs font-semibold text-light-on-surface-variant shrink-0"*/}
-            {/*    >*/}
-            {/*      Ordenar por:*/}
-            {/*    </label>*/}
-            {/*    <select*/}
-            {/*      id="sort-select"*/}
-            {/*      value={sort}*/}
-            {/*      onChange={(e) => {*/}
-            {/*        setSort(e.target.value);*/}
-            {/*        setPage(0);*/}
-            {/*      }}*/}
-            {/*      className="rounded-lg border border-subtle-border bg-card-surface px-3 py-1.5 text-sm text-light-on-surface focus:border-shelter-indigo focus:outline-none"*/}
-            {/*    >*/}
-            {/*      <option value="id,desc">Mais recentes</option>*/}
-            {/*    <option value="id,asc">Mais antigos</option>*/}
-            {/*      <option value="title,asc">Título (A–Z)</option>*/}
-            {/*    </select>*/}
-            {/*  </div>*/}
-            {/*</div>*/}
             <div className="bg-card-surface border border-subtle-border rounded-xl px-6 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h1 className="font-headline text-2xl font-bold text-light-on-surface">
@@ -420,38 +422,36 @@ export default function HomePage() {
                 </h1>
                 <p className="text-sm text-light-on-surface-variant tabular-nums">
                   {loading
-                      ? 'Buscando anúncios...'
-                      : `Mostrando ${adoptions.length} de ${totalElements} anúncios`}
+                    ? 'Buscando anúncios...'
+                    : `Mostrando ${adoptions.length} de ${totalElements} anúncios`}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <Link
-                    to="/my-adoption-requests"
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-subtle-border bg-card-surface hover:bg-light-surface-container-low text-light-on-surface text-sm font-semibold transition-colors"
+                  to="/my-adoption-requests"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-subtle-border bg-card-surface hover:bg-light-surface-container-low text-light-on-surface text-sm font-semibold transition-colors"
                 >
-      <span className="material-symbols-outlined text-[20px]">
-        favorite
-      </span>
+                  <span className="material-symbols-outlined text-[20px]">favorite</span>
                   Meus Interesses
                 </Link>
 
                 <div className="flex items-center gap-2">
                   <label
-                      htmlFor="sort-select"
-                      className="text-xs font-semibold text-light-on-surface-variant shrink-0"
+                    htmlFor="sort-select"
+                    className="text-xs font-semibold text-light-on-surface-variant shrink-0"
                   >
                     Ordenar por:
                   </label>
 
                   <select
-                      id="sort-select"
-                      value={sort}
-                      onChange={(e) => {
-                        setSort(e.target.value);
-                        setPage(0);
-                      }}
-                      className="rounded-lg border border-subtle-border bg-card-surface px-3 py-1.5 text-sm text-light-on-surface"
+                    id="sort-select"
+                    value={sort}
+                    onChange={(e) => {
+                      setSort(e.target.value);
+                      setPage(0);
+                    }}
+                    className="rounded-lg border border-subtle-border bg-card-surface px-3 py-1.5 text-sm text-light-on-surface"
                   >
                     <option value="id,desc">Mais recentes</option>
                     <option value="id,asc">Mais antigos</option>
@@ -460,6 +460,7 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+
             {/* Estados de Carregamento, Erro ou Lista Vazia */}
             {errorMsg ? (
               <div className="bg-status-cancelled-bg border border-status-cancelled/30 text-status-cancelled-text rounded-xl p-6 text-center">
@@ -494,7 +495,6 @@ export default function HomePage() {
                 </button>
               </div>
             ) : (
-              /* Grid responsivo (3 colunas no desktop) de Cards de Anúncio */
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
                 {adoptions.map((adoption) => {
                   const mainPet = adoption.pets[0];

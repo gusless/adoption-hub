@@ -1,409 +1,466 @@
-import {useCallback, useEffect, useState} from 'react';
-import {Link} from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '../components/NavBar';
-import {api} from '../services/api';
+import { api } from '../services/api';
 
 type AdoptionStatus =
-    | 'UP_FOR_ADOPTION'
-    | 'IN_PROGRESS'
-    | 'ADOPTED'
-    | 'CANCELED';
+  | 'UP_FOR_ADOPTION'
+  | 'IN_PROGRESS'
+  | 'ADOPTED'
+  | 'CANCELED';
 
 type InterestStatus =
-    | 'PENDING'
-    | 'ACCEPTED'
-    | 'REJECTED'
-    | 'CANCELED';
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'REJECTED'
+  | 'CANCELED';
+
+type FilterTab = 'ACTIVE' | 'PENDING' | 'ACCEPTED' | 'CLOSED';
 
 interface Adoption {
+  id: number;
+  title: string;
+  description?: string;
+  status: AdoptionStatus;
+  createdAt?: string;
+  address?: {
+    neighborhood?: string;
+    city?: string;
+    state?: string;
+  };
+  pets?: {
     id: number;
-    title: string;
-    description?: string;
-    status: AdoptionStatus;
-    createdAt?: string;
-    address?: {
-        neighborhood?: string;
-        city?: string;
-        state?: string;
-    };
-    pets?: {
-        id: number;
-        name: string;
-        photoUrls?: string[];
-    }[];
-    publisher?: {
-        name?: string;
-        shelterName?: string;
-    };
+    name: string;
+    photoUrls?: string[];
+  }[];
+  publisherName?: string;
+  publisher?: {
+    name?: string;
+    shelterName?: string;
+  };
 }
 
 interface AdoptionRequest {
-    id: number;
-    createdAt?: string;
-    status?: InterestStatus;
-    adoption?: Adoption;
+  id: number;
+  createdAt?: string;
+  status?: InterestStatus;
+  adoption?: Adoption;
 }
 
 function getInterestStatus(status?: InterestStatus) {
-    switch (status) {
-        case 'PENDING':
-            return {
-                label: 'Aguardando resposta',
-                style: 'bg-status-available-bg text-status-available-text',
-            };
-
-        case 'ACCEPTED':
-            return {
-                label: 'Interesse aceito',
-                style: 'bg-status-progress-bg text-status-progress-text',
-            };
-
-        case 'REJECTED':
-            return {
-                label: 'Interesse recusado',
-                style: 'bg-status-cancelled-bg text-status-cancelled-text',
-            };
-
-        case 'CANCELED':
-            return {
-                label: 'Interesse cancelado',
-                style: 'bg-status-cancelled-bg text-status-cancelled-text',
-            };
-
-        default:
-            return {
-                label: 'Status desconhecido',
-                style: 'bg-gray-100 text-gray-600',
-            };
-    }
+  switch (status) {
+    case 'PENDING':
+      return {
+        label: 'Aguardando resposta',
+        bg: 'bg-status-available-bg',
+        text: 'text-status-available-text',
+        dot: 'bg-status-available',
+      };
+    case 'ACCEPTED':
+      return {
+        label: 'Interesse aceito',
+        bg: 'bg-status-progress-bg',
+        text: 'text-status-progress-text',
+        dot: 'bg-status-progress',
+      };
+    case 'REJECTED':
+      return {
+        label: 'Interesse recusado',
+        bg: 'bg-status-cancelled-bg',
+        text: 'text-status-cancelled-text',
+        dot: 'bg-status-cancelled',
+      };
+    case 'CANCELED':
+      return {
+        label: 'Interesse cancelado',
+        bg: 'bg-status-cancelled-bg',
+        text: 'text-status-cancelled-text',
+        dot: 'bg-status-cancelled',
+      };
+    default:
+      return {
+        label: 'Status desconhecido',
+        bg: 'bg-canvas-bg',
+        text: 'text-light-on-surface-variant',
+        dot: 'bg-light-outline',
+      };
+  }
 }
 
 const FALLBACK_IMG =
-    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=400&q=80';
+  'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=400&q=80';
 
 function formatDate(date?: string) {
-    if (!date) return 'Data não informada';
-
-    const parsed = new Date(date);
-
-    if (Number.isNaN(parsed.getTime())) return date;
-
-    return parsed.toLocaleDateString('pt-BR');
+  if (!date) return '';
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return parsed.toLocaleDateString('pt-BR');
 }
 
 function getLocation(address?: Adoption['address']) {
-    if (!address) return 'Localização não informada';
-
-    const parts = [
-        address.neighborhood,
-        address.city,
-    ].filter(Boolean);
-
-    const location = parts.join(', ');
-
-    if (!location) return address.state || 'Localização não informada';
-
-    return address.state
-        ? `${location} - ${address.state}`
-        : location;
+  if (!address) return 'Localização não informada';
+  const parts = [address.neighborhood, address.city].filter(Boolean);
+  const location = parts.join(', ');
+  if (!location) return address.state || 'Localização não informada';
+  return address.state ? `${location} - ${address.state}` : location;
 }
 
 export default function MyAdoptionRequestsPage() {
-    const [requests, setRequests] = useState<AdoptionRequest[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
-    const [success, setSuccess] = useState('');
+  const [requests, setRequests] = useState<AdoptionRequest[]>([]);
+  const [activeTab, setActiveTab] = useState<FilterTab>('ACTIVE');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
+  const [success, setSuccess] = useState('');
 
-    const loadRequests = useCallback(async () => {
-        setLoading(true);
-        setError('');
+  const loadRequests = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api.get('/users/me/adoption-requests');
+      const data = response.data;
+      const list: AdoptionRequest[] = Array.isArray(data)
+        ? data
+        : data?.content || [];
+      setRequests(list);
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.message ||
+          'Não foi possível carregar seus pedidos de adoção.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-        try {
-            // Endpoint esperado: interesses enviados pelo usuário autenticado
-            const response = await api.get('users/me/adoption-requests');
+  useEffect(() => {
+    loadRequests();
+  }, [loadRequests]);
 
-            const data = response.data;
+  const handleCancelInterest = async (
+    adoptionId: number,
+    interestId: number
+  ) => {
+    const confirmed = window.confirm(
+      'Tem certeza que deseja cancelar seu interesse nesta adoção?'
+    );
+    if (!confirmed) return;
 
-            const list = Array.isArray(data)
-                ? data
-                : data?.content || [];
+    setActionLoadingId(interestId);
+    setError('');
+    setSuccess('');
 
-            setRequests(list);
-        } catch (err: any) {
-            setError(
-                err?.response?.data?.message ||
-                'Não foi possível carregar seus pedidos de adoção.'
-            );
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+    try {
+      await api.patch(`/adoptions/${adoptionId}/interests/cancel`);
+      setRequests((prev) =>
+        prev.map((req) =>
+          req.id === interestId ? { ...req, status: 'CANCELED' } : req
+        )
+      );
+      setSuccess('Seu interesse foi cancelado com sucesso!');
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.message ||
+          'Não foi possível cancelar seu interesse.'
+      );
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
-    const handleCancelInterest = async (
-        adoptionId: number,
-        interestId: number
-    ) => {
-        const confirmed = window.confirm(
-            'Tem certeza que deseja cancelar seu interesse nesta adoção?'
-        );
+  const getAdoption = (request: AdoptionRequest): Adoption => {
+    return request.adoption || (request as unknown as Adoption);
+  };
 
-        if (!confirmed) return;
-
-        setActionLoadingId(interestId);
-        setError('');
-        setSuccess('');
-
-        try {
-            await api.patch(`/adoptions/${adoptionId}/interests/cancel`);
-
-            setRequests((previousRequests) =>
-                previousRequests.filter(
-                    (request) => request.id !== interestId
-                )
-            );
-
-            setSuccess('Seu interesse foi cancelado com sucesso!');
-
-        } catch (err: any) {
-            setError(
-                err?.response?.data?.message ||
-                'Não foi possível cancelar seu interesse.'
-            );
-        } finally {
-            setActionLoadingId(null);
-        }
-    };
-
-    useEffect(() => {
-        loadRequests();
-    }, [loadRequests]);
-
-    const getAdoption = (request: AdoptionRequest): Adoption => {
-        return request.adoption || (request as unknown as Adoption);
-    };
-
-    const pendingCount = requests.filter(
-        (request) => request.status === 'PENDING'
+  const counts = useMemo(() => {
+    const pending = requests.filter((r) => r.status === 'PENDING').length;
+    const accepted = requests.filter((r) => r.status === 'ACCEPTED').length;
+    const closed = requests.filter(
+      (r) => r.status === 'CANCELED' || r.status === 'REJECTED'
     ).length;
 
-    return (
-        <div className="min-h-screen flex flex-col bg-canvas-bg text-light-on-surface font-body antialiased">
-            <Navbar/>
+    return {
+      ACTIVE: pending + accepted,
+      PENDING: pending,
+      ACCEPTED: accepted,
+      CLOSED: closed,
+    };
+  }, [requests]);
 
-            <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 lg:px-6 py-8 flex flex-col gap-6">
+  const filteredRequests = useMemo(() => {
+    return requests.filter((req) => {
+      if (activeTab === 'ACTIVE') {
+        return req.status === 'PENDING' || req.status === 'ACCEPTED';
+      }
+      if (activeTab === 'PENDING') {
+        return req.status === 'PENDING';
+      }
+      if (activeTab === 'ACCEPTED') {
+        return req.status === 'ACCEPTED';
+      }
+      return req.status === 'CANCELED' || req.status === 'REJECTED';
+    });
+  }, [requests, activeTab]);
 
-                {/* Cabeçalho */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h1 className="font-headline text-3xl font-bold">
-                            Meus Pedidos de Adoção
-                        </h1>
+  return (
+    <div className="min-h-screen flex flex-col bg-canvas-bg text-light-on-surface font-body antialiased">
+      <Navbar />
 
-                        <p className="text-sm text-light-on-surface-variant mt-1">
-                            Acompanhe os pets pelos quais você demonstrou interesse.
-                        </p>
-                    </div>
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 lg:px-6 py-8 flex flex-col gap-6">
+        {/* 1. Cabeçalho */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-headline text-3xl font-bold text-light-on-surface">
+              Meus Interesses
+            </h1>
+            <p className="text-sm text-light-on-surface-variant">
+              Acompanhe os pedidos de adoção que você enviou aos publicadores.
+            </p>
+          </div>
 
-                    <Link
-                        to="/"
-                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-terracotta-orange hover:bg-terracotta-hover text-on-terracotta text-sm font-semibold transition-colors"
-                    >
-            <span className="material-symbols-outlined">
+          <Link
+            to="/"
+            className="self-start sm:self-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-terracotta-orange hover:bg-terracotta-hover text-on-terracotta text-sm font-semibold shadow-sm transition-colors"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               pets
             </span>
-                        Encontrar um pet
-                    </Link>
-                </div>
-                {success && (
-                    <div
-                        className="p-4 rounded-xl bg-status-available-bg border border-status-available/30 text-status-available-text text-sm font-medium">
-                        {success}
-                    </div>
-                )}
-                {/* Resumo */}
-                {!loading && !error && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="bg-card-surface border border-subtle-border rounded-xl p-5">
-                            <p className="text-sm text-light-on-surface-variant">
-                                Total de interesses
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                                {requests.length}
-                            </p>
-                        </div>
+            <span>Encontrar um pet</span>
+          </Link>
+        </div>
 
-                        <div className="bg-card-surface border border-subtle-border rounded-xl p-5">
-                            <p className="text-sm text-light-on-surface-variant">
-                                Aguardando resposta
-                            </p>
-                            <p className="text-3xl font-bold text-status-available-text mt-2">
-                                {pendingCount}
-                            </p>
-                        </div>
+        {/* Feedbacks */}
+        {error && (
+          <div className="p-4 rounded-xl bg-status-cancelled-bg border border-status-cancelled/30 text-status-cancelled-text text-sm font-medium">
+            {error}
+            <button
+              type="button"
+              onClick={loadRequests}
+              className="ml-2 underline font-semibold cursor-pointer"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        )}
+        {success && (
+          <div className="p-4 rounded-xl bg-status-available-bg border border-status-available/30 text-status-available-text text-sm font-medium">
+            {success}
+          </div>
+        )}
 
-                        <div className="bg-card-surface border border-subtle-border rounded-xl p-5">
-                            <p className="text-sm text-light-on-surface-variant">
-                                Outros status
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                                {requests.length - pendingCount}
-                            </p>
-                        </div>
-                    </div>
-                )}
+        {/* 2. Abas de Status (mesmo padrão limpo de Meus Anúncios) */}
+        <div
+          role="tablist"
+          aria-label="Filtrar meus interesses por status"
+          className="flex items-center gap-2 overflow-x-auto border-b border-subtle-border pb-px"
+        >
+          <button
+            role="tab"
+            type="button"
+            aria-selected={activeTab === 'ACTIVE'}
+            onClick={() => setActiveTab('ACTIVE')}
+            className={`inline-flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === 'ACTIVE'
+                ? 'border-terracotta-orange text-light-on-surface'
+                : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            <span>Ativos</span>
+            <span className="px-2 py-0.5 rounded-full bg-terracotta-tint text-on-terracotta text-[11px] font-bold tabular-nums">
+              {counts.ACTIVE}
+            </span>
+          </button>
 
-                {/* Erro */}
-                {error && (
-                    <div
-                        className="p-4 rounded-xl bg-status-cancelled-bg border border-status-cancelled/30 text-status-cancelled-text text-sm">
-                        {error}
-                        <button
-                            onClick={loadRequests}
-                            className="ml-2 underline font-semibold"
-                        >
-                            Tentar novamente
-                        </button>
-                    </div>
-                )}
+          <button
+            role="tab"
+            type="button"
+            aria-selected={activeTab === 'PENDING'}
+            onClick={() => setActiveTab('PENDING')}
+            className={`inline-flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === 'PENDING'
+                ? 'border-terracotta-orange text-light-on-surface'
+                : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            <span>Aguardando resposta</span>
+            <span className="px-2 py-0.5 rounded-full bg-status-available-bg text-status-available-text text-[11px] font-bold tabular-nums">
+              {counts.PENDING}
+            </span>
+          </button>
 
-                {/* Carregamento */}
-                {loading && (
-                    <div
-                        className="bg-card-surface border border-subtle-border rounded-xl p-10 text-center text-sm text-light-on-surface-variant">
-                        Carregando seus pedidos de adoção...
-                    </div>
-                )}
+          <button
+            role="tab"
+            type="button"
+            aria-selected={activeTab === 'ACCEPTED'}
+            onClick={() => setActiveTab('ACCEPTED')}
+            className={`inline-flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === 'ACCEPTED'
+                ? 'border-terracotta-orange text-light-on-surface'
+                : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            <span>Aceitos</span>
+            <span className="px-2 py-0.5 rounded-full bg-status-progress-bg text-status-progress-text text-[11px] font-bold tabular-nums">
+              {counts.ACCEPTED}
+            </span>
+          </button>
 
-                {/* Lista vazia */}
-                {!loading && !error && requests.length === 0 && (
-                    <div
-                        className="bg-card-surface border border-subtle-border rounded-xl p-10 flex flex-col items-center text-center gap-3">
-            <span
-                className="w-14 h-14 rounded-full bg-terracotta-tint text-terracotta-orange flex items-center justify-center">
-              <span className="material-symbols-outlined text-3xl">
+          <button
+            role="tab"
+            type="button"
+            aria-selected={activeTab === 'CLOSED'}
+            onClick={() => setActiveTab('CLOSED')}
+            className={`inline-flex items-center gap-2 px-4 py-3 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === 'CLOSED'
+                ? 'border-terracotta-orange text-light-on-surface'
+                : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            <span>Encerrados</span>
+            <span className="px-2 py-0.5 rounded-full bg-status-cancelled-bg text-status-cancelled-text text-[11px] font-bold tabular-nums">
+              {counts.CLOSED}
+            </span>
+          </button>
+        </div>
+
+        {/* 3. Lista de Pedidos */}
+        {loading ? (
+          <div className="bg-card-surface border border-subtle-border rounded-xl p-10 text-center text-sm text-light-on-surface-variant">
+            Carregando seus pedidos de adoção...
+          </div>
+        ) : filteredRequests.length === 0 ? (
+          <div className="bg-card-surface border border-subtle-border rounded-xl p-10 flex flex-col items-center text-center gap-3">
+            <span className="w-12 h-12 rounded-full bg-terracotta-tint text-terracotta-orange flex items-center justify-center">
+              <span className="material-symbols-outlined text-[24px]">
                 favorite_border
               </span>
             </span>
+            <h2 className="font-headline text-lg font-semibold text-light-on-surface">
+              Nenhum pedido nesta aba
+            </h2>
+            <p className="text-sm text-light-on-surface-variant max-w-md">
+              {requests.length === 0
+                ? 'Você ainda não demonstrou interesse em nenhum pet. Explore a vitrine para encontrar seu novo companheiro!'
+                : 'Não há solicitações com este status no momento.'}
+            </p>
+            <Link
+              to="/"
+              className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-terracotta-orange hover:bg-terracotta-hover text-on-terracotta text-sm font-semibold"
+            >
+              <span className="material-symbols-outlined text-[18px]">pets</span>
+              <span>Explorar vitrine</span>
+            </Link>
+          </div>
+        ) : (
+          <section role="tabpanel" className="flex flex-col gap-4">
+            {filteredRequests.map((request) => {
+              const adoption = getAdoption(request);
+              const status = getInterestStatus(request.status);
+              const image = adoption.pets?.[0]?.photoUrls?.[0] || FALLBACK_IMG;
+              const publisher =
+                adoption.publisher?.shelterName ||
+                adoption.publisher?.name ||
+                adoption.publisherName ||
+                'Publicador do anúncio';
+              const isClosed =
+                request.status === 'CANCELED' || request.status === 'REJECTED';
 
-                        <h2 className="font-headline text-xl font-semibold">
-                            Você ainda não demonstrou interesse em nenhum pet
-                        </h2>
+              return (
+                <article
+                  key={request.id}
+                  className="bg-card-surface border border-subtle-border rounded-xl shadow-sm p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                >
+                  {/* Imagem + Dados principais */}
+                  <div className="flex items-start sm:items-center gap-4 min-w-0">
+                    <Link to={`/adoptions/${adoption.id}`} className="shrink-0">
+                      <img
+                        src={image}
+                        alt={adoption.title || 'Pet para adoção'}
+                        className={`w-28 h-24 sm:w-32 sm:h-24 rounded-lg object-cover border border-subtle-border bg-light-surface-container-low ${
+                          isClosed ? 'opacity-75' : ''
+                        }`}
+                      />
+                    </Link>
 
-                        <p className="text-sm text-light-on-surface-variant max-w-md">
-                            Quando você demonstrar interesse em um anúncio, ele aparecerá
-                            nesta página para que possa acompanhar sua solicitação.
-                        </p>
-
-                        <Link
-                            to="/"
-                            className="mt-2 px-5 py-2.5 rounded-lg bg-terracotta-orange hover:bg-terracotta-hover text-on-terracotta text-sm font-semibold"
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${status.bg} ${status.text} text-[11px] font-semibold`}
                         >
-                            Encontrar pets para adoção
-                        </Link>
-                    </div>
-                )}
+                          <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
+                          {status.label}
+                        </span>
 
-                {/* Lista de pedidos */}
-                {!loading && !error && requests.length > 0 && (
-                    <section className="flex flex-col gap-4">
-                        {requests.map((request) => {
-                            const adoption = getAdoption(request);
+                        {request.createdAt && (
+                          <span className="text-xs text-light-outline tabular-nums">
+                            Enviado em {formatDate(request.createdAt)}
+                          </span>
+                        )}
+                      </div>
 
-                            const status = getInterestStatus(request.status as InterestStatus);
-                            const image =
-                                adoption.pets?.[0]?.photoUrls?.[0] || FALLBACK_IMG;
-
-                            const publisher =
-                                adoption.publisher?.shelterName ||
-                                adoption.publisher?.name ||
-                                'Publicador do anúncio';
-
-                            return (
-                                <article
-                                    key={request.id}
-                                    className="bg-card-surface border border-subtle-border rounded-xl shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row gap-5"
-                                >
-                                    {/* Imagem */}
-                                    <Link
-                                        to={`/adoptions/${adoption.id}`}
-                                        className="shrink-0"
-                                    >
-                                        <img
-                                            src={image}
-                                            alt={adoption.title || 'Pet para adoção'}
-                                            className="w-full sm:w-36 h-44 sm:h-32 rounded-lg object-cover border border-subtle-border"
-                                        />
-                                    </Link>
-
-                                    {/* Informações */}
-                                    <div className="flex-1 min-w-0 flex flex-col gap-2">
-                                        <div className="flex flex-wrap items-center gap-2">
-                      <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold ${status.style}`}
+                      <Link
+                        to={`/adoptions/${adoption.id}`}
+                        className="font-title text-lg font-bold text-light-on-surface hover:text-terracotta-orange transition-colors truncate"
                       >
-                        {status.label}
+                        {adoption.title || 'Anúncio de adoção'}
+                      </Link>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-light-on-surface-variant">
+                        <span className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[15px] text-light-outline">
+                            location_on
+                          </span>
+                          {getLocation(adoption.address)}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[15px] text-light-outline">
+                            person
+                          </span>
+                          {publisher}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Ações horizontais alinhadas */}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-subtle-border">
+                    <Link
+                      to={`/adoptions/${adoption.id}`}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-subtle-border bg-card-surface hover:bg-light-surface-container-low text-light-on-surface text-xs font-semibold transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">
+                        visibility
                       </span>
-                                        </div>
+                      <span>Ver anúncio</span>
+                    </Link>
 
-                                        <Link
-                                            to={`/adoptions/${adoption.id}`}
-                                            className="font-headline text-lg font-bold hover:text-terracotta-orange transition-colors"
-                                        >
-                                            {adoption.title || 'Anúncio de adoção'}
-                                        </Link>
-
-                                        <p className="text-xs text-light-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-sm">
-                        location_on
-                      </span>
-                                            {getLocation(adoption.address)}
-                                        </p>
-
-                                        <p className="text-xs text-light-on-surface-variant">
-                                            Publicado por: {publisher}
-                                        </p>
-
-                                    </div>
-
-                                    {/* Ações */}
-                                    <div
-                                        className="flex flex-col gap-2 border-t sm:border-t-0 sm:border-l border-subtle-border pt-3 sm:pt-0 sm:pl-5 sm:min-w-[190px]">
-
-                                        <Link
-                                            to={`/adoptions/${adoption.id}`}
-                                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-subtle-border bg-card-surface hover:bg-light-surface-container-low text-sm font-semibold transition-colors"
-                                        >
-        <span className="material-symbols-outlined text-lg">
-            visibility
-        </span>
-                                            Ver anúncio
-                                        </Link>
-
-                                        {(request.status === 'PENDING' ||
-                                            request.status === 'ACCEPTED') && (
-                                            <button
-                                                type="button"
-                                                disabled={actionLoadingId === request.id}
-                                                onClick={() => handleCancelInterest(adoption.id, request.id)}
-                                                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-status-cancelled/30 bg-status-cancelled-bg hover:bg-status-cancelled/10 text-status-cancelled-text text-sm font-semibold transition-colors disabled:opacity-50"
-                                            >
-            <span className="material-symbols-outlined text-lg">
-                close
-            </span>
-
-                                                {actionLoadingId === adoption.id
-                                                    ? 'Cancelando...'
-                                                    : 'Cancelar interesse'}
-                                            </button>
-                                        )}
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </section>
-                )}
-            </main>
-        </div>
-    );
+                    {(request.status === 'PENDING' ||
+                      request.status === 'ACCEPTED') && (
+                      <button
+                        type="button"
+                        disabled={actionLoadingId === request.id}
+                        onClick={() =>
+                          handleCancelInterest(adoption.id, request.id)
+                        }
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-subtle-border bg-card-surface hover:bg-status-cancelled-bg hover:border-status-cancelled text-status-cancelled-text text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">
+                          close
+                        </span>
+                        <span>
+                          {actionLoadingId === request.id
+                            ? 'Cancelando...'
+                            : 'Cancelar interesse'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        )}
+      </main>
+    </div>
+  );
 }
