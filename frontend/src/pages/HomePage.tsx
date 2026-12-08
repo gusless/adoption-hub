@@ -50,15 +50,15 @@ const CASTRATION_LABEL: Record<CastrationStatus, { label: string; style: string 
     label: 'Castrado',
     style: 'bg-shelter-indigo-tint text-shelter-indigo',
   },
-  GUARANTEED_CASTRATION: {
+  GUARANTEED: {
     label: 'Castração garantida',
     style: 'bg-terracotta-tint text-on-terracotta',
   },
-  FACILITATED_CASTRATION: {
+  ACCESSIBLE: {
     label: 'Castração facilitada',
     style: 'bg-shelter-indigo-tint text-shelter-indigo',
   },
-  NOT_CASTRATED: {
+  NONE: {
     label: 'Não castrado',
     style: 'bg-canvas-bg text-light-on-surface-variant',
   },
@@ -115,8 +115,8 @@ export default function HomePage() {
 
       const response = await adoptionService.list(params);
       setAdoptions(response.data.content);
-      setTotalPages(response.data.totalPages);
-      setTotalElements(response.data.totalElements);
+      setTotalPages(response.data.page.totalPages);
+      setTotalElements(response.data.page.totalElements);
     } catch {
       setErrorMsg('Não foi possível carregar os anúncios. Verifique se o servidor está online.');
     } finally {
@@ -380,6 +380,39 @@ export default function HomePage() {
           {/* Área Principal à direita */}
           <section className="flex-1 min-w-0 w-full flex flex-col gap-6">
             {/* Cabeçalho com contador de resultados e ordenação */}
+            {/*<div className="bg-card-surface border border-subtle-border rounded-xl px-6 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">*/}
+            {/*  <div>*/}
+            {/*    <h1 className="font-headline text-2xl font-bold text-light-on-surface">*/}
+            {/*      Vitrine de Adoções*/}
+            {/*    </h1>*/}
+            {/*    <p className="text-sm text-light-on-surface-variant tabular-nums">*/}
+            {/*      {loading*/}
+            {/*        ? 'Buscando anúncios...'*/}
+            {/*        : `Mostrando ${adoptions.length} de ${totalElements} anúncios`}*/}
+            {/*    </p>*/}
+            {/*  </div>*/}
+            {/*  <div className="flex items-center gap-2">*/}
+            {/*    <label*/}
+            {/*      htmlFor="sort-select"*/}
+            {/*      className="text-xs font-semibold text-light-on-surface-variant shrink-0"*/}
+            {/*    >*/}
+            {/*      Ordenar por:*/}
+            {/*    </label>*/}
+            {/*    <select*/}
+            {/*      id="sort-select"*/}
+            {/*      value={sort}*/}
+            {/*      onChange={(e) => {*/}
+            {/*        setSort(e.target.value);*/}
+            {/*        setPage(0);*/}
+            {/*      }}*/}
+            {/*      className="rounded-lg border border-subtle-border bg-card-surface px-3 py-1.5 text-sm text-light-on-surface focus:border-shelter-indigo focus:outline-none"*/}
+            {/*    >*/}
+            {/*      <option value="id,desc">Mais recentes</option>*/}
+            {/*    <option value="id,asc">Mais antigos</option>*/}
+            {/*      <option value="title,asc">Título (A–Z)</option>*/}
+            {/*    </select>*/}
+            {/*  </div>*/}
+            {/*</div>*/}
             <div className="bg-card-surface border border-subtle-border rounded-xl px-6 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h1 className="font-headline text-2xl font-bold text-light-on-surface">
@@ -387,33 +420,46 @@ export default function HomePage() {
                 </h1>
                 <p className="text-sm text-light-on-surface-variant tabular-nums">
                   {loading
-                    ? 'Buscando anúncios...'
-                    : `Mostrando ${adoptions.length} de ${totalElements} anúncios`}
+                      ? 'Buscando anúncios...'
+                      : `Mostrando ${adoptions.length} de ${totalElements} anúncios`}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="sort-select"
-                  className="text-xs font-semibold text-light-on-surface-variant shrink-0"
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                    to="/my-adoption-requests"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-subtle-border bg-card-surface hover:bg-light-surface-container-low text-light-on-surface text-sm font-semibold transition-colors"
                 >
-                  Ordenar por:
-                </label>
-                <select
-                  id="sort-select"
-                  value={sort}
-                  onChange={(e) => {
-                    setSort(e.target.value);
-                    setPage(0);
-                  }}
-                  className="rounded-lg border border-subtle-border bg-card-surface px-3 py-1.5 text-sm text-light-on-surface focus:border-shelter-indigo focus:outline-none"
-                >
-                  <option value="id,desc">Mais recentes</option>
-                <option value="id,asc">Mais antigos</option>
-                  <option value="title,asc">Título (A–Z)</option>
-                </select>
+      <span className="material-symbols-outlined text-[20px]">
+        favorite
+      </span>
+                  Meus Interesses
+                </Link>
+
+                <div className="flex items-center gap-2">
+                  <label
+                      htmlFor="sort-select"
+                      className="text-xs font-semibold text-light-on-surface-variant shrink-0"
+                  >
+                    Ordenar por:
+                  </label>
+
+                  <select
+                      id="sort-select"
+                      value={sort}
+                      onChange={(e) => {
+                        setSort(e.target.value);
+                        setPage(0);
+                      }}
+                      className="rounded-lg border border-subtle-border bg-card-surface px-3 py-1.5 text-sm text-light-on-surface"
+                  >
+                    <option value="id,desc">Mais recentes</option>
+                    <option value="id,asc">Mais antigos</option>
+                    <option value="title,asc">Título (A–Z)</option>
+                  </select>
+                </div>
               </div>
             </div>
-
             {/* Estados de Carregamento, Erro ou Lista Vazia */}
             {errorMsg ? (
               <div className="bg-status-cancelled-bg border border-status-cancelled/30 text-status-cancelled-text rounded-xl p-6 text-center">

@@ -18,6 +18,7 @@ import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Entity
     @Table(name = "pets")
@@ -192,6 +193,14 @@ import java.util.*;
         this.vaccinations.remove(toRemove);
         toRemove.setPet(null);
     }
+
+    public List<String> getGeneralTraitsWithDisplayName(){
+        return this.generalTraits.stream()
+              .map(GeneralTraits::getDisplayName)
+              .toList();
+    }
+
+    public abstract List<String> getSpecieTraitsWithDisplayName();
 
     public void addAdoption(AdoptionPet adoptionPet) {
         this.adoptions.add(adoptionPet);

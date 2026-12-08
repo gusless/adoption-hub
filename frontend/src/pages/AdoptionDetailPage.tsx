@@ -132,30 +132,27 @@ export default function AdoptionDetailPage() {
 
   const handleCancelInterest = async () => {
     if (!adoption) return;
+
     setActionLoading(true);
     setActionFeedback(null);
+
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:8080/adoptions/${adoption.id}/adopter-cancel`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      if (!response.ok) {
-        throw new Error('Erro ao cancelar');
-      }
+      await adoptionService.adopterCancel(adoption.id);
+
       setHasRequestedInterest(false);
+
       setActionFeedback({
         type: 'success',
         text: 'Seu pedido de adoção foi cancelado.',
       });
+
       await loadAdoption();
-    } catch {
+    } catch (err: any) {
       setActionFeedback({
         type: 'error',
-        text: 'Não foi possível cancelar o pedido.',
+        text:
+            err?.response?.data?.message ||
+            'Não foi possível cancelar o pedido.',
       });
     } finally {
       setActionLoading(false);

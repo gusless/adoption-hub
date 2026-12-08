@@ -12,9 +12,9 @@ INSERT INTO addresses (id, cep, state, city, neighborhood, street, number, compl
 
 -- 2. PUBLICADORES (publisher) -> 1 ADMIN, 1 USER, 1 SHELTER
 INSERT INTO publisher (id, email, password, active, role, phone, address_id) VALUES
-    (1, 'admin@email.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', TRUE, 'ADMIN', '84999990001', 1),
-    (2, 'user@email.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', TRUE, 'USER', '84999990002', 3),
-    (3, 'abrigo@email.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', TRUE, 'SHELTER', '84999990003', 2);
+    (1, 'admin@email.com', '$2a$10$EWEQGjcH65G15XnpnJYeHeHmqWUMehDrbwajlivquJ9PpPwe0y.sy', TRUE, 'ADMIN', '84999990001', 1),
+    (2, 'user@email.com', '$2a$10$EWEQGjcH65G15XnpnJYeHeHmqWUMehDrbwajlivquJ9PpPwe0y.sy', TRUE, 'USER', '84999990002', 3),
+    (3, 'abrigo@email.com', '$2a$10$EWEQGjcH65G15XnpnJYeHeHmqWUMehDrbwajlivquJ9PpPwe0y.sy', TRUE, 'SHELTER', '84999990003', 2);
 
 -- 3. USUÁRIOS (users) -> Admin e Usuário comum (JOINED com publisher)
 INSERT INTO users (id, name, cpf, user_photo, birth, genre) VALUES

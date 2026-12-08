@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @DiscriminatorValue("DOG")
@@ -63,6 +64,13 @@ public class Dog extends Pet {
               genre, castration, generalTraits, photoUrls);
         this.breed = breed;
         this.dogTraits = dogTraits;
+    }
+
+    @Override
+    public List<String> getSpecieTraitsWithDisplayName(){
+        return this.dogTraits.stream()
+              .map(DogTraits::getDisplayName)
+              .toList();
     }
 
     @Override

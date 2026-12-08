@@ -9,19 +9,19 @@ import java.util.List;
 import java.util.Set;
 
 public record CatResponse(
-    Long id,
-    String name,
-    String description,
-    Double weight,
-    LocalDate birth,
-    boolean estimatedBirth,
-    CatBreed catBreed, //cat
-    PetGenre genre,
-    Castration castration,
-    Set<GeneralTraits> generalTraits,
-    Set<CatTraits> catTraits, //cat
-    List<PetVaccineResponse> vaccinations,
-    List<String> photoUrls
+      Long id,
+      String name,
+      String description,
+      Double weight,
+      LocalDate birth,
+      boolean estimatedBirth,
+      CatBreed catBreed, //cat
+      PetGenre genre,
+      Castration castration,
+      List<String> generalTraits,
+      List<String> catTraits, //cat
+      List<PetVaccineResponse> vaccinations,
+      List<String> photoUrls
 ) implements PetResponse {
     public static CatResponse fromEntity(Cat cat){
         return new CatResponse(
@@ -34,8 +34,8 @@ public record CatResponse(
                 cat.getBreed(), //cat
                 cat.getGenre(),
                 cat.getCastration(),
-                cat.getGeneralTraits(),
-                cat.getCatTraits(), //cat
+                cat.getGeneralTraitsWithDisplayName(),
+                cat.getSpecieTraitsWithDisplayName(), //cat
                 cat.getVaccination()
                         .stream()
                         .map(PetVaccineResponse::new)
