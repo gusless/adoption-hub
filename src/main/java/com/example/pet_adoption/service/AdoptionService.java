@@ -345,6 +345,35 @@ public class AdoptionService {
     }
 
     @Transactional
+    public void rejectInterest(Long adoptionId, Long interestId, Publisher publisher) {
+        Adoption adoption = adoptionRepository.findById(adoptionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Anúncio não encontrado."
+                ));
+
+        verifyPublisher(adoption, publisher);
+
+        AdoptionInterest interest = interestRepository.findById(interestId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Interesse não encontrado."
+                ));
+
+        if (!interest.getAdoption().getId().equals(adoptionId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Interesse não pertence a este anúncio."
+            );
+        }
+
+        if (interest.getStatus() != InterestStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Este interesse não está aguardando resposta."
+            );
+        }
+
+        interest.reject();
+    }
+
+    @Transactional
     public void cancelByAdopter(Long adoptionId, User adopter) {
 
         Adoption adoption = findAdoption(adoptionId);

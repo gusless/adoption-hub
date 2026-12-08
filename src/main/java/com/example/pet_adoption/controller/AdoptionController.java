@@ -178,6 +178,17 @@ public class AdoptionController {
         return ResponseEntity.ok(adoptionService.acceptInterest(id, interestId, publisher));
     }
 
+    @PatchMapping("/{id}/interests/{interestId}/reject")
+    public ResponseEntity<Void> rejectInterest(
+            @PathVariable Long id,
+            @PathVariable Long interestId,
+            @AuthenticationPrincipal Publisher publisher) {
+
+        adoptionService.rejectInterest(id, interestId, publisher);
+
+        return ResponseEntity.noContent().build();
+    }
+
     @PatchMapping("/{id}/interests/cancel")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<AdoptionResponse> cancelInterest(

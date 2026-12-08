@@ -206,6 +206,44 @@ export default function MyAdoptionsPage() {
     }
   };
 
+  const handleRejectInterest = async (adoptionId: number, interestId: number) => {
+    const confirmed = window.confirm(
+        'Tem certeza que deseja rejeitar este interessado?'
+    );
+
+    if (!confirmed) return;
+
+    setActionLoadingId(interestId);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    try {
+      await api.patch(
+          `/adoptions/${adoptionId}/interests/${interestId}/reject`
+      );
+
+      setSuccessMsg('Interessado rejeitado com sucesso!');
+
+      // Atualiza a lista de interessados
+      setDrawerCandidates((prev) =>
+          prev.filter((interest) => interest.id !== interestId)
+      );
+
+      // Atualiza a quantidade de interessados
+      setInterestsCountMap((prev) => ({
+        ...prev,
+        [adoptionId]: Math.max((prev[adoptionId] ?? 1) - 1, 0),
+      }));
+    } catch (err: any) {
+      setErrorMsg(
+          err?.response?.data?.message ||
+          'Não foi possível rejeitar este interessado.'
+      );
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
   const handleConcludeAdoption = async (adoptionId: number) => {
     setActionLoadingId(adoptionId);
     setErrorMsg(null);
@@ -655,17 +693,35 @@ export default function MyAdoptionsPage() {
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={actionLoadingId === interest.id}
-                          onClick={() => handleAcceptInterest(drawerAdoption.id, interest.id)}
-                          className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-terracotta-orange hover:bg-terracotta-hover text-on-terracotta text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                          {actionLoadingId === interest.id
-                            ? 'Processando...'
-                            : 'Aceitar Adotante'}
-                        </button>
+                        <div className="flex gap-2 w-full">
+
+                          {/* Botão Aceitar */}
+                          <button
+                              type="button"
+                              disabled={actionLoadingId === interest.id}
+                              onClick={() => handleAcceptInterest(drawerAdoption.id, interest.id)}
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-terracotta-orange hover:bg-terracotta-hover text-on-terracotta text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                          >
+    <span className="material-symbols-outlined text-[18px]">
+      check_circle
+    </span>
+                            {actionLoadingId === interest.id ? 'Processando...' : 'Aceitar Adotante'}
+                          </button>
+
+                          {/* Botão Rejeitar */}
+                          <button
+                              type="button"
+                              disabled={actionLoadingId === interest.id}
+                              onClick={() => handleRejectInterest(drawerAdoption.id, interest.id)}
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-status-cancelled/40 bg-card-surface hover:bg-status-cancelled-bg text-status-cancelled-text text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                          <span className="material-symbols-outlined text-[18px]">
+                            cancel
+                          </span>
+                            Rejeitar
+                          </button>
+
+                        </div>
                       </li>
                     );
                   })}
